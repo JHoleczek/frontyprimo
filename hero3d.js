@@ -4,7 +4,7 @@
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { FRONT_TYPES } from './fronts.js?v=20261230b';
+import { FRONT_TYPES } from './fronts.js?v=20261230c';
 
 const layer = document.querySelector('[data-hero-3d]');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -211,10 +211,10 @@ async function init() {
     if (narrow) {
       const content = document.querySelector('.hero__content');
       const free = content.offsetTop + content.firstElementChild.offsetTop; // px od góry hero do tytułu
-      const size = Math.max(150, free - 24);
+      const size = Math.max(230, free * 1.22); // większy niż wolne miejsce: górą wychodzi pod pasek
       camera.zoom = size / (WHEEL_SIZE * h);
-      posX = 0.62;
-      posY = (free - 12 - size / 2 - layer.offsetTop) / h;
+      posX = 0.64;
+      posY = (free - 2 - size / 2 - layer.offsetTop) / h;
     }
     camera.updateProjectionMatrix();
     // Na wąskich ekranach przesuwamy kadr tak, żeby wiatrak stał na środku, nad tekstem.
