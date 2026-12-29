@@ -4,7 +4,7 @@
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { FRONT_TYPES } from './fronts.js?v=20261230d';
+import { FRONT_TYPES } from './fronts.js?v=20261230f';
 
 const layer = document.querySelector('[data-hero-3d]');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -204,17 +204,15 @@ async function init() {
       ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(fovX / 2) / aspect))
       : CAMERA_FOV_X;
     camera.clearViewOffset();
-    // Telefon: wiatrak mieści się między górą hero a tytułem, przesunięty w prawo i lekko wsunięty pod pasek.
+    // Telefon: duży wiatrak za tytułem, wychodzi poza prawą i górną krawędź; tekst odcina ciemny gradient z CSS.
     const narrow = window.matchMedia('(max-width: 860px)').matches;
     let posX = 0.5, posY = 0.28;
     camera.zoom = aspect < 1.2 ? 0.6 : 1;
     if (narrow) {
-      const content = document.querySelector('.hero__content');
-      const free = content.offsetTop + content.firstElementChild.offsetTop; // px od góry hero do tytułu
-      const size = Math.max(230, free * 1.22); // większy niż wolne miejsce: górą wychodzi pod pasek
-      camera.zoom = size / (WHEEL_SIZE * h);
-      posX = 0.64;
-      posY = (free - 2 - size / 2 - layer.offsetTop) / h;
+      const heroH = layer.closest('.hero').clientHeight;
+      camera.zoom = Math.min(w * 1.3, heroH * 1.15) / (WHEEL_SIZE * h);
+      posX = 0.7;
+      posY = (heroH * 0.36 - layer.offsetTop) / h;
     }
     camera.updateProjectionMatrix();
     // Na wąskich ekranach przesuwamy kadr tak, żeby wiatrak stał na środku, nad tekstem.

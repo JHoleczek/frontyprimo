@@ -396,6 +396,16 @@ html:has(.zoom[open]) { overflow: hidden; }
   /* hero.jpg ma kadr z komputera (fronty wchodzą na tytuł), więc na telefonie widać je tylko, gdy 3D nie działa. */
   .hero__layer { background: linear-gradient(200deg, #6e6e6e, #3f3f3f); }
   .hero__layer:not(.is-3d-off) .hero__img { opacity: 0; }
+  /* Tekst leży na jasnych frontach, więc dół i lewa strona hero są przyciemnione. */
+  .hero__shade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .7) 0, rgba(0, 0, 0, .5) 45%, rgba(0, 0, 0, 0) 72%); }
+  /* Bestsellery: jeden rząd przewijany palcem, następna karta wystaje zza krawędzi. */
+  .products {
+    display: flex; gap: var(--card-gap); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+    overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+    scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter);
+  }
+  .products::-webkit-scrollbar { display: none; }
+  .products > li { flex: none; width: min(64vw, 300px); scroll-snap-align: start; }
   #nowosci { padding-top: 24px; }
   #nowosci .section__title { margin-bottom: 16px; }
   .works-btn { display: none; }
@@ -441,8 +451,6 @@ html:has(.zoom[open]) { overflow: hidden; }
 @media (max-width: 560px) {
   :root { --gutter: 16px; --card-gap: 16px; --card-row: 36px; }
   .hero__title, .section__title { font-size: 30px; }
-  /* na wąskim ekranie tekst leży na jasnych frontach, więc całe zdjęcie jest ciemniejsze */
-  .hero__shade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .6) 0, rgba(0, 0, 0, .35) 45%, rgba(0, 0, 0, 0) 75%); }
   .hero__lead { gap: 14px; }
   .stats { justify-content: space-between; gap: 12px; }
   .stats__item { flex-direction: row; align-items: baseline; gap: 5px; white-space: nowrap; }
