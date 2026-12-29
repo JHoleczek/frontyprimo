@@ -83,8 +83,8 @@ function renderQuote() {
   updateLinks();
 }
 
-function addToQuote(front, button) {
-  state.list.push({ code: front.dataset.front, desc: front.dataset.opis, f: finish, w: '', h: '', q: 1 });
+function addToQuote(front, button, dims) {
+  state.list.push({ code: front.dataset.front, desc: front.dataset.opis, f: finish, ...dims });
   save();
   renderQuote();
   button.textContent = 'Dodano ✓';
@@ -126,6 +126,8 @@ const sheets = [quote];
 const SHOTS = [['detal', 'Z bliska'], ['przod', 'Na wprost'], ['kat', 'Pod kątem'], ['przekroj', 'Przekrój']];
 // Okno wzoru: osobne kwadratowe zdjęcia 1600 x 1600.
 const bigPhoto = (code, shot) => `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
+const thumb = (code, shot) => `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
+const SPEC = { 'Grubość płyty': 'Płyta', 'Głębokość frezu': 'frez', 'Szerokość ramy': 'rama', 'Szerokość rantu': 'rant' };
 let refreshDetail = () => {};
 if (fronts.length) {
   const detail = document.createElement('dialog');
@@ -135,15 +137,17 @@ if (fronts.length) {
     <div class="detail__pic"><img data-img alt="" width="1600" height="1600">
       <div class="detail__thumbs" role="group" aria-label="Zdjęcia">${SHOTS.map(([shot, label]) => `<button type="button" data-shot="${shot}" aria-label="${label}"><img alt=""></button>`).join('')}</div></div>
     <div class="detail__txt">
-      <div class="sheet__top"><h2 id="front-title"></h2><button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button></div>
+      <div class="detail__head"><h2 id="front-title" tabindex="-1" autofocus></h2><p class="product__price" data-price></p></div>
       <p data-desc></p>
-      <p class="product__price" data-price></p>
+      <p class="detail__spec" data-spec></p>
       ${finishSwitch ? finishSwitch.outerHTML : ''}
-      <dl class="front__data" data-dl></dl>
-      <p class="detail__note" data-note></p>
+      <div class="detail__size">${[['w', 'Szer. [mm]', ''], ['h', 'Wys. [mm]', ''], ['q', 'Sztuk', 1]]
+        .map(([key, label, value]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-size="${key}" value="${value}"></label>`).join('')}</div>
+      <p class="detail__err" role="alert" data-err></p>
       <div class="detail__act"><button class="btn-solid" type="button" data-add>Dodaj do wyceny</button>
         <button class="btn-line" type="button" data-step="-1" aria-label="Poprzedni wzór">←</button><button class="btn-line" type="button" data-step="1" aria-label="Następny wzór">→</button></div>
-    </div>`;
+    </div>
+    <button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button>`;
   document.body.append(detail);
   sheets.push(detail);
   const $d = (s) => detail.querySelector(s);
@@ -156,7 +160,7 @@ if (fronts.length) {
     detail.querySelectorAll('[data-shot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shot === shot)));
   };
 
-  const setThumbs = (code) => detail.querySelectorAll('[data-shot]').forEach((b) => { b.firstElementChild.src = bigPhoto(code, b.dataset.shot); });
+  const setThumbs = (code) => detail.querySelectorAll('[data-shot]').forEach((b) => { b.firstElementChild.src = thumb(code, b.dataset.shot); });
   refreshDetail = () => {
     if (!detail.open) return;
     const code = fronts[current].dataset.front;
@@ -174,8 +178,10 @@ if (fronts.length) {
     $d('[data-price]').innerHTML = front.querySelector('.product__price').innerHTML;
     setThumbs(code);
     setShot(code, detail.open ? currentShot : 'detal');
-    $d('[data-dl]').innerHTML = data.innerHTML;
-    $d('[data-note]').textContent = data.dataset.uwaga;
+    // Np. „Płyta 18 mm · frez 5 mm”.
+    $d('[data-spec]').textContent = [...data.querySelectorAll('div')]
+      .map((d) => `${SPEC[d.firstElementChild.textContent] || d.firstElementChild.textContent} ${d.lastElementChild.textContent}`).join(' · ');
+    $d('[data-err]').textContent = '';
     $d('[data-add]').textContent = 'Dodaj do wyceny';
     if (!detail.open) detail.showModal();
     detail.scrollTop = 0;
@@ -184,7 +190,20 @@ if (fronts.length) {
   fronts.forEach((front, i) => {
     front.querySelector('[data-front-open]').addEventListener('click', () => show(i));
   });
-  $d('[data-add]').addEventListener('click', (e) => addToQuote(fronts[current], e.currentTarget));
+  // Wymiary wpisuje klient; bez szerokości, wysokości i liczby sztuk front nie trafia na listę.
+  const sizes = [...detail.querySelectorAll('[data-size]')];
+  const wrong = (input) => !(Number(input.value) >= 1);
+  sizes.forEach((input) => input.addEventListener('input', () => {
+    if (!wrong(input)) input.removeAttribute('aria-invalid');
+    if (!detail.querySelector('[aria-invalid]')) $d('[data-err]').textContent = '';
+  }));
+  $d('[data-add]').addEventListener('click', (e) => {
+    const bad = sizes.filter(wrong);
+    sizes.forEach((input) => (wrong(input) ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid')));
+    $d('[data-err]').textContent = bad.length ? 'Wpisz szerokość, wysokość i liczbę sztuk.' : '';
+    if (bad.length) { bad[0].focus(); return; }
+    addToQuote(fronts[current], e.currentTarget, Object.fromEntries(sizes.map((input) => [input.dataset.size, input.value])));
+  });
   detail.querySelectorAll('[data-shot]').forEach((b) => b.addEventListener('click', () => setShot(fronts[current].dataset.front, b.dataset.shot)));
   detail.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.step))));
   detail.addEventListener('keydown', (e) => {
