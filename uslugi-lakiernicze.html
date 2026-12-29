@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pl">
+<!-- Plik zbudowany przez narzedzia/buduj_podstrony.py (treść: narzedzia/pozostale.py). Zmiany rób tam, nie tutaj. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lakierowanie frontów meblowych, Bytom | Fronty Primo</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Lakierowanie frontów meblowych dla stolarzy i firm meblarskich w Bytomiu: kolory RAL i NCS, fronty z naszej oferty i powierzone.">
+  <link rel="stylesheet" href="style.css?v=20261230h">
+  <link rel="stylesheet" href="katalog.css?v=20261230h">
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="main.js?v=20261230h" defer></script>
+  <script src="katalog.js?v=20261230h" defer></script>
+</head>
+<body>
+
+  <header class="nav" data-nav>
+    <div class="nav__inner">
+      <a class="nav__brand" href="index.html">FRONTY PRIMO</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle>
+        <span class="sr-only">Menu</span><span class="nav__bar"></span><span class="nav__bar"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Główna">
+        <a href="giete.html">FRONTY GIĘTE</a>
+        <a href="index.html#fronty-meblowe">FRONTY MEBLOWE</a>
+        <a href="uslugi-lakiernicze.html">USŁUGI LAKIERNICZE</a>
+        <a href="o-nas.html">O NAS</a>
+        <a href="kontakt.html">KONTAKT</a>
+      </nav>
+      <button class="nav__cart" type="button" data-quote-open aria-label="Lista do wyceny"><img src="assets/ikona-koszyk.svg?v=20261230h" alt="" width="24" height="24"><span class="nav__count" data-quote-count hidden></span></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="page-head">
+      <img class="page-head__img" src="assets/katalog/naglowek_FA08.webp" alt="">
+      <div class="container page-head__inner">
+        <div>
+          <nav class="crumbs" aria-label="Okruszki"><a href="index.html">Start</a><span aria-current="page">Usługi lakiernicze</span></nav>
+          <h1 class="hero__title">Usługi lakiernicze</h1>
+          <p class="page-head__lead">Lakierujemy fronty dla stolarzy i firm meblarskich. Kolory z palety RAL i NCS.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2 class="section__title section__title--gap-sm" data-reveal>Co lakierujemy</h2>
+        <ul class="info" data-reveal-group><li data-reveal><h3>Fronty z naszej oferty</h3><p>Gładkie, ryflowane, angielskie i gięte. Frezowanie i lakierowanie zamawiasz w jednym miejscu.</p></li><li data-reveal><h3>Fronty powierzone</h3><p>Masz własne elementy? Napisz, z jakiego są materiału i ile ich jest. Odpowiemy, czy możemy je polakierować.</p></li><li data-reveal><h3>Kolory</h3><p>Dowolny kolor z palety RAL lub NCS. Stopień połysku ustalamy przy wycenie.</p></li></ul>
+      </div>
+    </section>
+    <section class="section section--tight">
+      <div class="container duo" data-reveal>
+        <img src="assets/katalog/lakier/duze/detal_FA08.webp" alt="Lakierowany front angielski z bliska" width="1600" height="1600" loading="lazy">
+        <img src="assets/katalog/lakier/duze/detal_FR05.webp" alt="Lakierowany front ryflowany z bliska" width="1600" height="1600" loading="lazy">
+      </div>
+    </section>
+    <section class="section" id="zapytanie">
+      <div class="container split split--form">
+        <div class="split__txt" data-reveal>
+          <h2 class="split__title">Zapytaj o lakierowanie</h2>
+          <p>Podaj materiał, ilość i kolor. Możesz też zadzwonić prosto do lakierni.</p>
+          <p class="split__tel"><a href="tel:+48505787957">505-787-957</a></p>
+        </div>
+        <form class="ask" data-mail-form="Zapytanie o lakierowanie" novalidate>
+            <div class="upload__row"><label class="field"><span class="field__label">Imię i nazwisko</span><input class="field__input" type="text" name="Imię i nazwisko" placeholder="Jan Kowalski" autocomplete="name"></label><label class="field"><span class="field__label">Firma*</span><input class="field__input" type="text" name="Firma" placeholder="Nazwa firmy" autocomplete="organization" required></label></div>
+            <div class="upload__row"><label class="field"><span class="field__label">Adres e-mail</span><input class="field__input" type="email" name="Adres e-mail" placeholder="biuro@twojafirma.pl" autocomplete="email"></label><label class="field"><span class="field__label">Telefon*</span><input class="field__input" type="tel" name="Telefon" placeholder="000 000 000" autocomplete="tel" required></label></div>
+            <div class="upload__row"><label class="field"><span class="field__label">Ilość [m²]</span><input class="field__input" type="text" name="Ilość [m²]" placeholder="np. 12"></label><label class="field"><span class="field__label">Kolor</span><input class="field__input" type="text" name="Kolor" placeholder="np. RAL 9010"></label></div><label class="field"><span class="field__label">Wiadomość*</span><textarea class="field__input field__input--area" name="Wiadomość" rows="5" placeholder="Materiał, wymiary, stopień połysku, oczekiwany termin…" required></textarea></label>
+            <div class="upload__send"><button class="btn-solid" type="submit">WYŚLIJ ZAPYTANIE</button><p class="upload__note" role="status" data-form-note>* pola wymagane. Wiadomość otworzy się w Twoim programie pocztowym.</p></div>
+          </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" id="stopka">
+    <div class="footer__inner" data-reveal-group>
+      <div class="footer__col" data-reveal>
+        <p class="footer__brand">PRIMO FRONTY</p>
+        <p class="footer__muted">Fronty meblowe dla stolarzy i firm meblarskich</p>
+      </div>
+      <div class="footer__col" data-reveal>
+        <p class="footer__head">Oferta</p>
+        <a href="index.html#fronty-meblowe">Fronty meblowe</a>
+        <a href="giete.html">Fronty gięte</a>
+        <a href="uslugi-lakiernicze.html">Usługi lakiernicze</a>
+      </div>
+      <div class="footer__col" data-reveal>
+        <p class="footer__head">Firma</p>
+        <a href="o-nas.html">O nas</a>
+        <a href="kontakt.html">Kontakt</a>
+      </div>
+      <address class="footer__col" data-reveal>
+        <p class="footer__head">Kontakt</p>
+        <a href="tel:+48691766559">691-766-559</a>
+        <a href="mailto:biuro.primomeble@gmail.com">biuro.primomeble@gmail.com</a>
+        <span>Glinki 7,<br>41-905 Bytom</span>
+      </address>
+    </div>
+  </footer>
+
+</body>
+</html>

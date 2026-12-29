@@ -200,3 +200,25 @@ if (reduceMotion || !('IntersectionObserver' in window)) {
   window.addEventListener('load', revealInView);
   revealInView();
 }
+
+// Formularze bez pliku (kontakt, lakiernia): sprawdza wymagane pola i otwiera gotową wiadomość w programie pocztowym.
+document.querySelectorAll('[data-mail-form]').forEach((form) => {
+  const note = form.querySelector('[data-form-note]');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bad = [...form.querySelectorAll('[required]')].filter((input) => {
+      const empty = !input.value.trim();
+      input.setAttribute('aria-invalid', String(empty));
+      return empty;
+    });
+    note.classList.toggle('is-error', bad.length > 0);
+    if (bad.length) {
+      note.textContent = 'Uzupełnij pola oznaczone gwiazdką.';
+      bad[0].focus();
+      return;
+    }
+    const body = [...new FormData(form)].filter(([, v]) => v.trim()).map(([k, v]) => `${k}: ${v.trim()}`).join('\r\n');
+    note.textContent = 'Wiadomość jest gotowa w Twoim programie pocztowym. Wyślij ją stamtąd.';
+    window.location.href = `mailto:biuro.primomeble@gmail.com?subject=${encodeURIComponent(form.dataset.mailForm)}&body=${encodeURIComponent(body)}`;
+  });
+});

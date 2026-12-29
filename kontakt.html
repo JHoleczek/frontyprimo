@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pl">
+<!-- Plik zbudowany przez narzedzia/buduj_podstrony.py (treść: narzedzia/pozostale.py). Zmiany rób tam, nie tutaj. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontakt | Fronty Primo, Bytom</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Kontakt do Fronty Primo: Glinki 7, 41-905 Bytom, tel. 691-766-559. Godziny otwarcia, telefony do stolarni i lakierni, dojazd.">
+  <link rel="stylesheet" href="style.css?v=20261230h">
+  <link rel="stylesheet" href="katalog.css?v=20261230h">
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="main.js?v=20261230h" defer></script>
+  <script src="katalog.js?v=20261230h" defer></script>
+</head>
+<body>
+
+  <header class="nav" data-nav>
+    <div class="nav__inner">
+      <a class="nav__brand" href="index.html">FRONTY PRIMO</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle>
+        <span class="sr-only">Menu</span><span class="nav__bar"></span><span class="nav__bar"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Główna">
+        <a href="giete.html">FRONTY GIĘTE</a>
+        <a href="index.html#fronty-meblowe">FRONTY MEBLOWE</a>
+        <a href="uslugi-lakiernicze.html">USŁUGI LAKIERNICZE</a>
+        <a href="o-nas.html">O NAS</a>
+        <a href="kontakt.html">KONTAKT</a>
+      </nav>
+      <button class="nav__cart" type="button" data-quote-open aria-label="Lista do wyceny"><img src="assets/ikona-koszyk.svg?v=20261230h" alt="" width="24" height="24"><span class="nav__count" data-quote-count hidden></span></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="page-head">
+      <img class="page-head__img" src="assets/realizacje/duze/lazienka-dab.webp" alt="">
+      <div class="container page-head__inner">
+        <div>
+          <nav class="crumbs" aria-label="Okruszki"><a href="index.html">Start</a><span aria-current="page">Kontakt</span></nav>
+          <h1 class="hero__title">Kontakt</h1>
+          <p class="page-head__lead">Zadzwoń, napisz albo przyjedź do nas do Bytomia.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2 class="sr-only">Telefony i adres</h2>
+        <ul class="info info--4" data-reveal-group>
+          <li data-reveal><h3>Biuro i zamówienia</h3><p><a href="tel:+48691766559">691-766-559</a><br><a href="mailto:biuro.primomeble@gmail.com">biuro.primomeble@gmail.com</a></p></li>
+          <li data-reveal><h3>Stolarnia i lakiernia</h3><p>Stolarnia: <a href="tel:+48608057940">608-057-940</a><br>Lakiernia: <a href="tel:+48505787957">505-787-957</a></p></li>
+          <li data-reveal><h3>Godziny otwarcia</h3><p>Pon.–pt.: 7:00–17:00<br>Sobota: 7:00–15:00</p></li>
+          <li data-reveal><h3>Dane firmy</h3><p>PRIMO S.C.<br>Glinki 7, 41-905 Bytom<br>NIP: 6262940701</p></li>
+        </ul>
+        <a class="btn-line contact__map" href="https://www.google.com/maps/dir/?api=1&amp;destination=Glinki+7,+41-905+Bytom" target="_blank" rel="noopener">Wyznacz trasę</a>
+      </div>
+    </section>
+    <section class="section section--tight" id="napisz">
+      <div class="container split split--form">
+        <div class="split__txt" data-reveal>
+          <h2 class="split__title">Napisz do nas</h2>
+          <p>Masz rysunek albo szkic? Skorzystaj z formularza <a class="link" href="index.html#projekt">Prześlij projekt</a>, tam dołączysz plik.</p>
+        </div>
+        <form class="ask" data-mail-form="Wiadomość ze strony" novalidate>
+            <div class="upload__row"><label class="field"><span class="field__label">Imię i nazwisko</span><input class="field__input" type="text" name="Imię i nazwisko" placeholder="Jan Kowalski" autocomplete="name"></label><label class="field"><span class="field__label">Firma*</span><input class="field__input" type="text" name="Firma" placeholder="Nazwa firmy" autocomplete="organization" required></label></div>
+            <div class="upload__row"><label class="field"><span class="field__label">Adres e-mail</span><input class="field__input" type="email" name="Adres e-mail" placeholder="biuro@twojafirma.pl" autocomplete="email"></label><label class="field"><span class="field__label">Telefon*</span><input class="field__input" type="tel" name="Telefon" placeholder="000 000 000" autocomplete="tel" required></label></div>
+            <label class="field"><span class="field__label">Wiadomość*</span><textarea class="field__input field__input--area" name="Wiadomość" rows="5" placeholder="W czym możemy pomóc?" required></textarea></label>
+            <div class="upload__send"><button class="btn-solid" type="submit">WYŚLIJ WIADOMOŚĆ</button><p class="upload__note" role="status" data-form-note>* pola wymagane. Wiadomość otworzy się w Twoim programie pocztowym.</p></div>
+          </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" id="stopka">
+    <div class="footer__inner" data-reveal-group>
+      <div class="footer__col" data-reveal>
+        <p class="footer__brand">PRIMO FRONTY</p>
+        <p class="footer__muted">Fronty meblowe dla stolarzy i firm meblarskich</p>
+      </div>
+      <div class="footer__col" data-reveal>
+        <p class="footer__head">Oferta</p>
+        <a href="index.html#fronty-meblowe">Fronty meblowe</a>
+        <a href="giete.html">Fronty gięte</a>
+        <a href="uslugi-lakiernicze.html">Usługi lakiernicze</a>
+      </div>
+      <div class="footer__col" data-reveal>
+        <p class="footer__head">Firma</p>
+        <a href="o-nas.html">O nas</a>
+        <a href="kontakt.html">Kontakt</a>
+      </div>
+      <address class="footer__col" data-reveal>
+        <p class="footer__head">Kontakt</p>
+        <a href="tel:+48691766559">691-766-559</a>
+        <a href="mailto:biuro.primomeble@gmail.com">biuro.primomeble@gmail.com</a>
+        <span>Glinki 7,<br>41-905 Bytom</span>
+      </address>
+    </div>
+  </footer>
+
+</body>
+</html>

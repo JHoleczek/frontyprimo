@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pl">
+<!-- Makieta panelu zamówień: zmyślone dane, zapis tylko w tej przeglądarce. Prawdziwy panel wymaga serwera i logowania. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel zamówień (makieta) | Fronty Primo</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css?v=20261230h">
+  <link rel="stylesheet" href="panel.css?v=20261230h">
+</head>
+<body class="panel">
+  <header class="bar"><b>FRONTY PRIMO</b><span>Panel zamówień</span><span class="bar__demo">Makieta, dane są zmyślone</span></header>
+  <main class="desk">
+    <section class="orders" aria-label="Zamówienia">
+      <div class="orders__tools"><input class="field__input" type="search" placeholder="Szukaj: firma, numer, kod" aria-label="Szukaj" data-find><div class="chips" role="group" aria-label="Status" data-chips></div></div>
+      <ul data-list></ul>
+    </section>
+    <section class="order" aria-live="polite" data-order></section>
+  </main>
+  <script src="panel.js?v=20261230h"></script>
+</body>
+</html>

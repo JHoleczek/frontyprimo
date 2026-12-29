@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pl">
+<!-- Plik zbudowany przez narzedzia/buduj_podstrony.py (treść: narzedzia/pozostale.py). Zmiany rób tam, nie tutaj. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fronty ze sztukaterią na wymiar | Fronty Primo</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Fronty meblowe ze sztukaterią: wybierz profil listwy, układ ram i wymiary, a potem dodaj front do wyceny.">
+  <link rel="stylesheet" href="style.css?v=20261230h">
+  <link rel="stylesheet" href="katalog.css?v=20261230h">
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="main.js?v=20261230h" defer></script>
+  <script src="katalog.js?v=20261230h" defer></script>
+</head>
+<body>
+
+  <header class="nav" data-nav>
+    <div class="nav__inner">
+      <a class="nav__brand" href="index.html">FRONTY PRIMO</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle>
+        <span class="sr-only">Menu</span><span class="nav__bar"></span><span class="nav__bar"></span>
+      </button>
+      <nav class="nav__links" id="nav-links" aria-label="Główna">
+        <a href="giete.html">FRONTY GIĘTE</a>
+        <a href="index.html#fronty-meblowe">FRONTY MEBLOWE</a>
+        <a href="uslugi-lakiernicze.html">USŁUGI LAKIERNICZE</a>
+        <a href="o-nas.html">O NAS</a>
+        <a href="kontakt.html">KONTAKT</a>
+      </nav>
+      <button class="nav__cart" type="button" data-quote-open aria-label="Lista do wyceny"><img src="assets/ikona-koszyk.svg?v=20261230h" alt="" width="24" height="24"><span class="nav__count" data-quote-count hidden></span></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="page-head">
+      <img class="page-head__img" src="assets/meblowe-sztukateria.jpg" alt="">
+      <div class="container page-head__inner">
+        <div>
+          <nav class="crumbs" aria-label="Okruszki"><a href="index.html">Start</a><a href="index.html#fronty-meblowe">Fronty meblowe</a><span aria-current="page">Sztukateria</span></nav>
+          <h1 class="hero__title">Fronty ze sztukaterią</h1>
+          <p class="page-head__lead">Gładki front z ramą z listew. Wybierz profil, układ i wymiary.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="container toolbar__inner">
+        <nav class="tabs" aria-label="Rodzaje frontów"><a href="gladkie.html">Gładkie</a><a href="ryflowane.html">Ryflowane</a><a href="angielskie.html">Angielskie</a><a href="sztukateria.html" aria-current=page>Sztukateria</a></nav>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="container split" data-trim>
+        <div class="trim__pic"><svg viewBox="0 0 400 400" role="img" aria-label="Podgląd układu listew" data-trim-svg></svg></div>
+        <div class="split__txt">
+          <h2 class="split__title">Ułóż swój front</h2>
+          <p>Wybierz profil listwy i układ ram, a potem wpisz wymiary. Podgląd pokazuje proporcje.</p>
+          <div class="trim__set"><span class="field__label">Profil listwy</span><div class="finish" role="group" aria-label="Profil listwy" data-trim-set="profil"><button type="button" aria-pressed="true" value="A">A</button><button type="button" aria-pressed="false" value="B">B</button><button type="button" aria-pressed="false" value="C">C</button></div></div>
+          <div class="trim__set"><span class="field__label">Układ ram</span><div class="finish" role="group" aria-label="Układ ram" data-trim-set="ramy"><button type="button" aria-pressed="true" value="1">1 rama</button><button type="button" aria-pressed="false" value="2">2 ramy</button></div></div>
+          <div class="detail__size"><label class="field"><span class="field__label">Szer. [mm]</span><input class="field__input" type="number" min="1" inputmode="numeric" data-trim-size="w" placeholder="400"></label><label class="field"><span class="field__label">Wys. [mm]</span><input class="field__input" type="number" min="1" inputmode="numeric" data-trim-size="h" placeholder="720"></label><label class="field"><span class="field__label">Sztuk</span><input class="field__input" type="number" min="1" inputmode="numeric" data-trim-size="q" value="1"></label></div>
+          <p class="detail__err" role="alert" data-trim-err></p>
+          <button class="btn-solid" type="button" data-trim-add>Dodaj do wyceny</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="container cta__inner" data-reveal>
+        <div>
+          <h2 class="section__title">Masz nietypowy projekt?</h2>
+          <p class="section__lead">Prześlij rysunek albo szkic z wymiarami, a przygotujemy wycenę.</p>
+        </div>
+        <a class="btn-solid" href="index.html#projekt">PRZEŚLIJ PROJEKT</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" id="stopka">
+    <div class="footer__inner" data-reveal-group>
+      <div class="footer__col" data-reveal>
+        <p class="footer__brand">PRIMO FRONTY</p>
+        <p class="footer__muted">Fronty meblowe dla stolarzy i firm meblarskich</p>
+      </div>
+      <div class="footer__col" data-reveal>
+        <p class="footer__head">Oferta</p>
+        <a href="index.html#fronty-meblowe">Fronty meblowe</a>
+        <a href="giete.html">Fronty gięte</a>
+        <a href="uslugi-lakiernicze.html">Usługi lakiernicze</a>
+      </div>
+      <div class="footer__col" data-reveal>
+        <p class="footer__head">Firma</p>
+        <a href="o-nas.html">O nas</a>
+        <a href="kontakt.html">Kontakt</a>
+      </div>
+      <address class="footer__col" data-reveal>
+        <p class="footer__head">Kontakt</p>
+        <a href="tel:+48691766559">691-766-559</a>
+        <a href="mailto:biuro.primomeble@gmail.com">biuro.primomeble@gmail.com</a>
+        <span>Glinki 7,<br>41-905 Bytom</span>
+      </address>
+    </div>
+  </footer>
+
+</body>
+</html>

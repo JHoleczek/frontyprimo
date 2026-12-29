@@ -6,7 +6,7 @@ const STORE_KEY = 'primo-fronty';
 const state = { list: [] };
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-  if (Array.isArray(saved.list)) state.list = saved.list.filter((r) => /^F[A-Z0-9]{1,3}$/.test(r.code));
+  if (Array.isArray(saved.list)) state.list = saved.list.filter((r) => /^(F[A-Z0-9]{1,3}|(FGN|FGP|FGO|EGL)-F(G|R\d\d)|SZT)$/.test(r.code));
 } catch { /* bez pamięci przeglądarki lista działa do odświeżenia */ }
 
 function save() {
@@ -25,8 +25,11 @@ try {
   const saved = localStorage.getItem(FINISH_KEY);
   if (finishSwitch?.querySelector(`[data-finish="${CSS.escape(saved || '')}"]`)) finish = saved;
 } catch { /* jw. */ }
-const photo = (code, shot, f = finish) => `assets/katalog/${f}/${shot}_${code}.webp`;
-const onlyLacquer = (code) => /^F[AB]/.test(code) && !/^FA1[56]$/.test(code);
+const photo = (code, shot, f = finish) => code === 'SZT' ? 'assets/meblowe-sztukateria.jpg' : `assets/katalog/${f}/${shot}_${code}.webp`;
+const onlyLacquer = (code) => code === 'SZT' || (/^F[AB]/.test(code) && !/^FA1[56]$/.test(code));
+// Fronty gięte mają w kodzie typ i ryflowanie (FGN-FR05); szerokość wynika z promienia, więc na liście zmienia się tylko wysokość i sztuki.
+const isBent = (code) => code.includes('-');
+const nameOf = (r) => escapeHtml(isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code);
 const finishOf = (r) => (Object.hasOwn(FINISHES, r.f) && !onlyLacquer(r.code) ? r.f : 'lakier');
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,9 +49,9 @@ quote.innerHTML = `
 document.body.append(quote);
 const $q = (s) => quote.querySelector(s);
 
-const size = (r) => (r.w || r.h ? `${r.w || '?'} × ${r.h || '?'} mm` : 'wymiar do ustalenia');
+const size = (r) => isBent(r.code) ? `wys. ${r.h || '?'} mm` : (r.w || r.h ? `${r.w || '?'} × ${r.h || '?'} mm` : 'wymiar do ustalenia');
 const listText = () => state.list
-  .map((r) => `${r.code} (${r.desc}), ${FINISHES[finishOf(r)]}, ${size(r)}, ${r.q || '?'} szt.`).join('\n');
+  .map((r) => `${isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code} (${r.desc}), ${FINISHES[finishOf(r)]}, ${size(r)}, ${r.q || '?'} szt.`).join('\n');
 
 function updateLinks() {
   $q('[data-mail]').href = `mailto:${MAIL}?subject=${encodeURIComponent('Zapytanie o wycenę frontów')}&body=${
@@ -74,17 +77,17 @@ function renderQuote() {
     ? state.list.map((r, i) => `
       <div class="quote__row">
         <img class="quote__img" src="${photo(r.code, 'przod', finishOf(r))}" alt="">
-        <div class="quote__name"><b>${r.code}</b><span>${escapeHtml(r.desc)}</span><span>${FINISHES[finishOf(r)]}</span></div>
-        <button class="sheet__close" type="button" data-remove="${i}" aria-label="Usuń ${r.code}">×</button>
-        <div class="quote__fields">${[['w', 'Szer. [mm]'], ['h', 'Wys. [mm]'], ['q', 'Sztuk']]
+        <div class="quote__name"><b>${nameOf(r)}</b><span>${escapeHtml(r.desc)}</span><span>${FINISHES[finishOf(r)]}</span></div>
+        <button class="sheet__close" type="button" data-remove="${i}" aria-label="Usuń ${nameOf(r)}">×</button>
+        <div class="quote__fields">${[['w', 'Szer. [mm]'], ['h', 'Wys. [mm]'], ['q', 'Sztuk']].slice(isBent(r.code) ? 1 : 0)
           .map(([key, label]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-i="${i}" data-key="${key}" value="${Number(r[key]) || ''}"></label>`).join('')}</div>
       </div>`).join('')
     : '<p class="quote__empty">Lista jest pusta. Otwórz wzór i kliknij „Dodaj do wyceny”.</p>';
   updateLinks();
 }
 
-function addToQuote(front, button, dims) {
-  state.list.push({ code: front.dataset.front, desc: front.dataset.opis, f: finish, ...dims });
+function addToQuote(row, button) {
+  state.list.push(row);
   save();
   renderQuote();
   button.textContent = 'Dodano ✓';
@@ -123,26 +126,48 @@ renderQuote();
 // ---------- Okno szczegółów ----------
 const fronts = [...document.querySelectorAll('[data-front]')];
 const sheets = [quote];
-const SHOTS = [['detal', 'Z bliska'], ['przod', 'Na wprost'], ['kat', 'Pod kątem'], ['przekroj', 'Przekrój']];
+const SHOTS = [['detal', 'Z bliska'], ['przod', 'Na wprost'], ['kat', 'Pod kątem'], ['przekroj', 'Przekrój'], ['rysunek', 'Rysunek techniczny']];
+const shotsOf = (code) => SHOTS.filter(([s]) => !isBent(code) || s === 'detal' || s === 'przod');
+const firstShot = (code) => (isBent(code) ? 'przod' : 'detal');
 // Okno wzoru: osobne kwadratowe zdjęcia 1600 x 1600.
-const bigPhoto = (code, shot) => `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
-const thumb = (code, shot) => `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
+const bigPhoto = (code, shot) => shot === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
+const thumb = (code, shot) => shot === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
 const SPEC = { 'Grubość płyty': 'Płyta', 'Głębokość frezu': 'frez', 'Szerokość ramy': 'rama', 'Szerokość rantu': 'rant' };
+// Pola w oknie: płaskie mają szerokość i wysokość, gięte parametry łuku z katalogu.
+const range = (a, b, step) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step);
+const mm = (v) => String(v).padStart(3, '0');
+const HEIGHT = ['h', 'Wys.'];
+const PIECES = ['q', 'Sztuk', 1];
+const FIELDS = {
+  flat: [['w', 'Szer. [mm]'], ['h', 'Wys. [mm]'], PIECES],
+  FGN: [['r', 'Promień', 300, range(50, 600, 50)], ['n', 'Końce', 'N0', [['N0', 'N0: bez przedłużenia'], ['N1', 'N1: jednostronne'], ['N2', 'N2: obustronne']]], HEIGHT, PIECES],
+  FGP: [['r', 'Promień', 300, range(50, 600, 50)], ['l', 'Dług. L', 700], HEIGHT, PIECES],
+  FGO: [['sw', 'Szer. W', 600, [600, 700, 800]], ['z', 'Boki Z', 0, [[0, 'brak'], ...range(110, 200, 10)]], HEIGHT, PIECES],
+  EGL: [['r', 'Promień', 300, range(200, 400, 50)], HEIGHT, PIECES],
+};
+const BENT_CODE = {
+  FGN: (v) => `FGN-${v.n}-R${mm(v.r)}`,
+  FGP: (v) => `FGP-R${mm(v.r)}-L${v.l || '?'}`,
+  FGO: (v) => (Number(v.z) ? `FGOP-R100-W${v.sw}-Z${v.z}` : `FGO-R100-W${v.sw}`),
+  EGL: (v) => `EGL-R${mm(v.r)}`,
+};
+const fieldHtml = ([key, label, value = '', options]) => `<label class="field"><span class="field__label">${label}</span>${options
+  ? `<select class="field__input" data-size="${key}">${options.map((o) => (Array.isArray(o) ? o : [o, o])).map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select>`
+  : `<input class="field__input" type="number" min="1" inputmode="numeric" data-size="${key}" value="${value}"${label === 'Wys.' || key === 'l' ? ' placeholder="mm"' : ''}>`}</label>`;
 let refreshDetail = () => {};
 if (fronts.length) {
   const detail = document.createElement('dialog');
   detail.className = 'sheet sheet--front';
   detail.setAttribute('aria-labelledby', 'front-title');
   detail.innerHTML = `
-    <div class="detail__pic"><img data-img alt="" width="1600" height="1600">
+    <div class="detail__pic"><div class="detail__big"><img data-img alt="" width="1600" height="1600"><a class="detail__pdf" data-pdf hidden download>Pobierz PDF</a></div>
       <div class="detail__thumbs" role="group" aria-label="Zdjęcia">${SHOTS.map(([shot, label]) => `<button type="button" data-shot="${shot}" aria-label="${label}"><img alt=""></button>`).join('')}</div></div>
     <div class="detail__txt">
       <div class="detail__head"><h2 id="front-title" tabindex="-1" autofocus></h2><p class="product__price" data-price></p></div>
       <p class="detail__line"><span data-desc></span> · <span class="detail__spec" data-spec></span></p>
       <p class="detail__err" role="alert" data-err></p>
       ${finishSwitch ? finishSwitch.outerHTML : ''}
-      <div class="detail__size">${[['w', 'Szer. [mm]', ''], ['h', 'Wys. [mm]', ''], ['q', 'Sztuk', 1]]
-        .map(([key, label, value]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-size="${key}" value="${value}"></label>`).join('')}</div>
+      <div class="detail__size" data-sizes></div>
       <div class="detail__act"><button class="btn-solid" type="button" data-add>Dodaj do wyceny</button>
         <button class="btn-line" type="button" data-step="-1" aria-label="Poprzedni wzór">←</button><button class="btn-line" type="button" data-step="1" aria-label="Następny wzór">→</button></div>
     </div>
@@ -155,11 +180,31 @@ if (fronts.length) {
   const setShot = (code, shot) => {
     currentShot = shot;
     $d('[data-img]').src = bigPhoto(code, shot);
+    $d('.detail__big').classList.toggle('is-drawing', shot === 'rysunek');
+    $d('[data-pdf]').hidden = shot !== 'rysunek';
+    if (shot === 'rysunek') $d('[data-pdf]').href = `assets/rysunki/${code}.pdf`;
     $d('[data-img]').alt = `Front ${code}: ${SHOTS.find(([s]) => s === shot)[1].toLowerCase()}`;
     detail.querySelectorAll('[data-shot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shot === shot)));
   };
 
-  const setThumbs = (code) => detail.querySelectorAll('[data-shot]').forEach((b) => { b.firstElementChild.src = thumb(code, b.dataset.shot); });
+  const setThumbs = (code) => {
+    const shots = shotsOf(code).map(([s]) => s);
+    detail.style.setProperty('--n', shots.length);
+    detail.querySelectorAll('[data-shot]').forEach((b) => {
+      b.hidden = !shots.includes(b.dataset.shot);
+      if (!b.hidden) b.firstElementChild.src = thumb(code, b.dataset.shot);
+    });
+  };
+  // Pola zależą od typu frontu; przy przechodzeniu strzałkami w obrębie typu wpisane wymiary zostają.
+  let kind = '';
+  const values = () => Object.fromEntries([...detail.querySelectorAll('[data-size]')].map((input) => [input.dataset.size, input.value]));
+  const setTitle = () => { $d('#front-title').textContent = kind === 'flat' ? fronts[current].dataset.front : BENT_CODE[kind](values()); };
+  const setKind = (next) => {
+    if (next === kind) return;
+    kind = next;
+    $d('[data-sizes]').classList.toggle('detail__size--4', FIELDS[kind].length === 4);
+    $d('[data-sizes]').innerHTML = FIELDS[kind].map(fieldHtml).join('');
+  };
   refreshDetail = () => {
     if (!detail.open) return;
     const code = fronts[current].dataset.front;
@@ -172,11 +217,12 @@ if (fronts.length) {
     const front = fronts[current];
     const code = front.dataset.front;
     const data = front.querySelector('.front__data');
-    $d('#front-title').textContent = code;
-    $d('[data-desc]').textContent = front.dataset.opis;
+    setKind(front.dataset.kind || 'flat');
+    setTitle();
+    $d('[data-desc]').textContent = isBent(code) && !code.endsWith('FG') ? `${code.split('-')[1]} ${front.dataset.opis}` : front.dataset.opis;
     $d('[data-price]').innerHTML = front.querySelector('.product__price').innerHTML;
     setThumbs(code);
-    setShot(code, detail.open ? currentShot : 'detal');
+    setShot(code, detail.open ? currentShot : firstShot(code));
     // Np. „Płyta 18 mm · frez 5 mm”.
     $d('[data-spec]').textContent = [...data.querySelectorAll('div')]
       .map((d) => `${SPEC[d.firstElementChild.textContent] || d.firstElementChild.textContent} ${d.lastElementChild.textContent}`).join(' · ');
@@ -190,22 +236,38 @@ if (fronts.length) {
     front.querySelector('[data-front-open]').addEventListener('click', () => show(i));
   });
   // Wymiary wpisuje klient; bez szerokości, wysokości i liczby sztuk front nie trafia na listę.
-  const sizes = [...detail.querySelectorAll('[data-size]')];
-  const wrong = (input) => !(Number(input.value) >= 1);
-  sizes.forEach((input) => input.addEventListener('input', () => {
-    if (!wrong(input)) input.removeAttribute('aria-invalid');
+  const wrong = (input) => input.tagName === 'INPUT' && !(Number(input.value) >= 1);
+  $d('[data-sizes]').addEventListener('input', (e) => {
+    if (!wrong(e.target)) e.target.removeAttribute('aria-invalid');
     if (!detail.querySelector('[aria-invalid]')) $d('[data-err]').textContent = '';
-  }));
+    setTitle();
+  });
+  // Zakresy z katalogu giętych: wysokość do 3200 mm, L od R+50 do 700 mm.
+  const outOfRange = (v) => {
+    if (kind === 'flat') return null;
+    if (Number(v.h) > 3200) return ['h', 'Wysokość może mieć najwyżej 3200 mm.'];
+    if (kind === 'FGP' && (Number(v.l) < Number(v.r) + 50 || Number(v.l) > 700)) return ['l', `Długość L: od ${Number(v.r) + 50} do 700 mm.`];
+    return null;
+  };
   $d('[data-add]').addEventListener('click', (e) => {
+    const sizes = [...detail.querySelectorAll('[data-size]')];
     const bad = sizes.filter(wrong);
     sizes.forEach((input) => (wrong(input) ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid')));
-    $d('[data-err]').textContent = bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
-    if (bad.length) { bad[0].focus(); return; }
-    addToQuote(fronts[current], e.currentTarget, Object.fromEntries(sizes.map((input) => [input.dataset.size, input.value])));
+    const v = values();
+    const range = bad.length ? null : outOfRange(v);
+    if (range) bad.push($d(`[data-size="${range[0]}"]`));
+    $d('[data-err]').textContent = range ? range[1] : bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
+    if (bad.length) { bad[0].setAttribute('aria-invalid', 'true'); bad[0].focus(); return; }
+    const { front: code, opis } = fronts[current].dataset;
+    const row = { code, desc: opis, f: finish, h: v.h, q: v.q };
+    if (kind === 'flat') row.w = v.w;
+    else row.name = `${BENT_CODE[kind](v)} ${code.split('-')[1]}`;
+    addToQuote(row, e.currentTarget);
   });
   detail.querySelectorAll('[data-shot]').forEach((b) => b.addEventListener('click', () => setShot(fronts[current].dataset.front, b.dataset.shot)));
   detail.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.step))));
   detail.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, select')) return;
     if (e.key === 'ArrowLeft') show(current - 1);
     if (e.key === 'ArrowRight') show(current + 1);
   });
@@ -216,13 +278,18 @@ function applyFinish(next) {
   document.querySelectorAll('[data-finish]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.finish === finish)));
   fronts.forEach((front) => {
     const [main, alt] = front.querySelectorAll('.front__shot img');
-    [[main, 'przod'], [alt, 'kat']].forEach(([img, shot]) => {
+    [[main, 'przod'], [alt, isBent(front.dataset.front) ? 'detal' : 'kat']].forEach(([img, shot]) => {
       const src = photo(front.dataset.front, shot);
       if (img.getAttribute('src') !== src) img.src = src;
     });
   });
+  document.querySelectorAll('[data-bent]').forEach((img) => { img.src = photo(img.dataset.bent, 'przod'); });
   refreshDetail();
 }
+document.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => {
+  b.previousElementSibling.classList.add('is-all');
+  b.remove();
+}));
 if (fronts.length) {
   applyFinish(finish);
   document.querySelectorAll('[data-finish]').forEach((b) => b.addEventListener('click', () => {
@@ -237,6 +304,8 @@ if (fronts.length) {
   const front = fronts.find((f) => f.id === id);
   if (front) {
     if (document.querySelector(`[data-finish="${CSS.escape(want || '')}"]`)) applyFinish(want);
+    front.closest('.fronts--bent')?.classList.add('is-all');
+    front.closest('.bent')?.querySelector('[data-more]')?.remove();
     front.scrollIntoView({ block: 'center' });
     front.querySelector('[data-front-open]').click();
   }
@@ -246,3 +315,48 @@ if (fronts.length) {
 sheets.forEach((sheet) => sheet.addEventListener('click', (e) => {
   if (e.target === sheet || e.target.closest('[data-close]')) sheet.close();
 }));
+
+// ---------- Sztukateria: podgląd układu listew ----------
+const trim = document.querySelector('[data-trim]');
+if (trim) {
+  const pick = { profil: 'A', ramy: '1' };
+  const inputs = Object.fromEntries([...trim.querySelectorAll('[data-trim-size]')].map((i) => [i.dataset.trimSize, i]));
+  const err = trim.querySelector('[data-trim-err]');
+  const draw = () => {
+    const w = Number(inputs.w.value) || 400;
+    const h = Number(inputs.h.value) || 720;
+    const k = Math.min(320 / w, 320 / h);
+    const [fw, fh] = [w * k, h * k];
+    const [x, y] = [(400 - fw) / 2, (400 - fh) / 2];
+    const m = Math.min(60 * k, fw * 0.2, fh * 0.2);
+    const n = Number(pick.ramy);
+    const each = (fh - m * (n + 1)) / n;
+    const lines = { A: 2, B: 3, C: 4 }[pick.profil]; // liczba krawędzi listwy na podglądzie
+    let svg = `<rect x="${x}" y="${y}" width="${fw}" height="${fh}" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>`;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = 0; j < lines; j += 1) {
+        const d = j * 4;
+        svg += `<rect x="${x + m + d}" y="${y + m + i * (each + m) + d}" width="${Math.max(fw - 2 * (m + d), 1)}" height="${Math.max(each - 2 * d, 1)}" fill="none" stroke="#1a1a1a" stroke-width="1"/>`;
+      }
+    }
+    trim.querySelector('[data-trim-svg]').innerHTML = svg;
+  };
+  trim.querySelectorAll('[data-trim-set] button').forEach((b) => b.addEventListener('click', () => {
+    pick[b.parentElement.dataset.trimSet] = b.value;
+    b.parentElement.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    draw();
+  }));
+  Object.values(inputs).forEach((input) => input.addEventListener('input', () => {
+    input.removeAttribute('aria-invalid');
+    err.textContent = '';
+    draw();
+  }));
+  trim.querySelector('[data-trim-add]').addEventListener('click', (e) => {
+    const bad = Object.values(inputs).filter((i) => !(Number(i.value) >= 1));
+    bad.forEach((i) => i.setAttribute('aria-invalid', 'true'));
+    err.textContent = bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
+    if (bad.length) { bad[0].focus(); return; }
+    addToQuote({ code: 'SZT', desc: `profil ${pick.profil}, ${pick.ramy === '1' ? '1 rama' : '2 ramy'}`, f: 'lakier', w: inputs.w.value, h: inputs.h.value, q: inputs.q.value }, e.currentTarget);
+  });
+  draw();
+}
