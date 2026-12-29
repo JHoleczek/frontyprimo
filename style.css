@@ -390,6 +390,14 @@ html:has(.zoom[open]) { overflow: hidden; }
   .nav__links a { font-size: 14px; }
 }
 @media (max-width: 860px) {
+  /* Krótsze hero: na dole ekranu mają być widoczne pierwsze produkty. Wiatrak stoi nad tytułem (hero3d.js). */
+  .hero { height: clamp(380px, 68svh, 580px); min-height: 0; align-items: flex-end; padding-bottom: 20px; }
+  .hero__content { gap: 18px; }
+  /* hero.jpg ma kadr z komputera (fronty wchodzą na tytuł), więc na telefonie widać je tylko, gdy 3D nie działa. */
+  .hero__layer { background: linear-gradient(200deg, #6e6e6e, #3f3f3f); }
+  .hero__layer:not(.is-3d-off) .hero__img { opacity: 0; }
+  #nowosci { padding-top: 24px; }
+  #nowosci .section__title { margin-bottom: 16px; }
   .works-btn { display: none; }
   .zoom { --works-edge: 0px; }
   .zoom__img { max-width: 100%; max-height: calc(100% - 144px); }
@@ -435,9 +443,11 @@ html:has(.zoom[open]) { overflow: hidden; }
   .hero__title, .section__title { font-size: 30px; }
   /* na wąskim ekranie tekst leży na jasnych frontach, więc całe zdjęcie jest ciemniejsze */
   .hero__shade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .6) 0, rgba(0, 0, 0, .35) 45%, rgba(0, 0, 0, 0) 75%); }
-  .stats { gap: 24px; }
-  .stats__num { font-size: 30px; }
-  .stats__label { font-size: 15px; }
+  .hero__lead { gap: 14px; }
+  .stats { justify-content: space-between; gap: 12px; }
+  .stats__item { flex-direction: row; align-items: baseline; gap: 5px; white-space: nowrap; }
+  .stats__num, .stats__label { font-size: clamp(12px, 3.8vw, 16px); }
+  .stats__more { display: none; }
   .type-card { padding: 12px 14px; }
   .type-card__title { font-size: 18px; }
   .footer__col { flex-basis: 100%; }

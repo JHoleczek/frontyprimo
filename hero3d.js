@@ -4,7 +4,7 @@
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { FRONT_TYPES } from './fronts.js?v=20261229z';
+import { FRONT_TYPES } from './fronts.js?v=20261230b';
 
 const layer = document.querySelector('[data-hero-3d]');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,6 +33,7 @@ const FRONT_BACK = -0.04849; // tył frontu wzdłuż osi grubości, względem ś
 const FRONT_DIMS = { W: 0.65904, H: 0.95155, T: 0.06501 };
 const CAMERA_FOV_X = 39.598; // stopnie, obiektyw 50 mm, sensor 36 mm
 const PLANE_Z = -2.41869;
+const WHEEL_SIZE = 0.456; // średnica wiatraka jako część wysokości kadru przy zoomie 1
 
 const UNFOLD_MS = 1800;
 const SCROLL_SPIN = 0.0011; // rad na piksel przewinięcia
@@ -90,6 +91,7 @@ async function init() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   } catch {
+    layer.classList.add('is-3d-off');
     return; // brak WebGL: zostaje zdjęcie hero
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
@@ -202,16 +204,27 @@ async function init() {
       ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(fovX / 2) / aspect))
       : CAMERA_FOV_X;
     camera.clearViewOffset();
+    // Telefon: wiatrak mieści się między górą hero a tytułem, przesunięty w prawo i lekko wsunięty pod pasek.
+    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    let posX = 0.5, posY = 0.28;
     camera.zoom = aspect < 1.2 ? 0.6 : 1;
+    if (narrow) {
+      const content = document.querySelector('.hero__content');
+      const free = content.offsetTop + content.firstElementChild.offsetTop; // px od góry hero do tytułu
+      const size = Math.max(150, free - 24);
+      camera.zoom = size / (WHEEL_SIZE * h);
+      posX = 0.62;
+      posY = (free - 12 - size / 2 - layer.offsetTop) / h;
+    }
     camera.updateProjectionMatrix();
     // Na wąskich ekranach przesuwamy kadr tak, żeby wiatrak stał na środku, nad tekstem.
-    if (aspect < 1.2) {
+    if (narrow || aspect < 1.2) {
       scene.updateMatrixWorld(true);
       const center = s.pivot.clone().applyMatrix4(cubeWorld).applyMatrix4(blender.matrixWorld);
       center.project(camera);
       const px = (center.x + 1) / 2 * w;
       const py = (1 - center.y) / 2 * h;
-      camera.setViewOffset(w, h, px - w * 0.5, py - h * 0.28, w, h);
+      camera.setViewOffset(w, h, px - w * posX, py - h * posY, w, h);
     }
   }
 
@@ -274,4 +287,4 @@ async function init() {
   }
 }
 
-if (layer) init().catch((err) => console.warn('Hero 3D: zostaje zdjęcie.', err));
+if (layer) init().catch((err) => { layer.classList.add('is-3d-off'); console.warn('Hero 3D: zostaje zdjęcie.', err); });
