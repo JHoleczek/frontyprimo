@@ -260,7 +260,7 @@ html:has(.zoom[open]) { overflow: hidden; }
   color: var(--c-white);
   text-align: center;
   cursor: pointer;
-  background: url("assets/zalacznik.jpg") no-repeat;
+  background: url("assets/zalacznik.webp") no-repeat;
   /* kadr zdjęcia jak w Figmie */
   background-size: 155.64% 133.96%;
   background-position: 90.2% 36.2%;
@@ -370,6 +370,8 @@ html:has(.zoom[open]) { overflow: hidden; }
   transition-delay: var(--reveal-delay, 0ms);
 }
 .js [data-reveal].is-visible { opacity: 1; transform: none; }
+/* Tytuł widać od razu (szybsze pierwsze wrażenie, lepszy LCP), animuje się tylko przesunięcie. */
+.js .hero__lead[data-reveal] { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

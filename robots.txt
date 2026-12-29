@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jholeczek.github.io/frontyprimo/sitemap.xml

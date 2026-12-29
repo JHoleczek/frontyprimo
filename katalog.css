@@ -37,6 +37,10 @@ html { scroll-padding-top: calc(var(--nav-h) + 16px); }
 .page-head__img { position: absolute; top: 0; right: 0; width: 62%; height: 100%; object-fit: cover; }
 /* Zdjęcie wchodzi w tło z lewej, a u góry jest ciemniejsze pod nawigacją. */
 .page-head::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 150px), linear-gradient(90deg, #3b3d40 38%, rgba(59, 61, 64, .75) 55%, rgba(59, 61, 64, .1) 85%); }
+/* Wnętrza: wyższy nagłówek i krótsze przejście, żeby było widać całe pomieszczenie. */
+.page-head--room { min-height: 540px; }
+.page-head--room .page-head__img { width: 64%; }
+.page-head--room::after { background: linear-gradient(180deg, rgba(0, 0, 0, .78), rgba(0, 0, 0, .66) 60px, rgba(0, 0, 0, 0) 140px), linear-gradient(90deg, #3b3d40 36%, rgba(59, 61, 64, .6) 45%, rgba(59, 61, 64, 0) 60%); }
 .page-head__inner { position: relative; z-index: 1; }
 .page-head__inner > div { max-width: 560px; }
 .page-head__lead { margin-top: 16px; max-width: 46ch; font-size: 16px; font-weight: 400; line-height: 1.5; }
@@ -151,6 +155,11 @@ html:not(.js) .finish { display: none; }
 @media (max-width: 860px) {
   .page-head { min-height: 400px; }
   .page-head__img { width: 100%; opacity: .55; }
+  /* Wnętrze na telefonie: całe zdjęcie u góry, tekst pod nim. */
+  .page-head--room { display: block; min-height: 0; padding-top: 0; }
+  .page-head--room .page-head__img { position: static; display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; opacity: 1; margin-bottom: 24px; }
+  .page-head--room::after { background: linear-gradient(180deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, 0) 120px); }
+  .page-head--room .crumbs { margin-bottom: 12px; }
   .fronts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar { position: static; }
   .tabs { gap: 24px; min-height: 52px; }
