@@ -180,14 +180,8 @@ html:not(.js) .finish { display: none; }
   .detail__act .btn-line { padding-inline: 16px; }
 }
 
-/* ---------- Fronty gięte: równy grid, najpierw 8 wzorów każdego typu ---------- */
-.fronts--bent { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Fronty gięte: ten sam układ kart co płaskie, tylko zdjęcia są kwadratowe. */
 .fronts--bent .front__shot { aspect-ratio: 1; }
-.bent { scroll-margin-top: 148px; }
-.bent + .bent { margin-top: 96px; }
-.js .fronts--bent:not(.is-all) > :nth-child(n + 9) { display: none; }
-html:not(.js) .bent__more { display: none; }
-.bent__more { margin-top: 32px; }
 
 /* ---------- Strony informacyjne ---------- */
 .section--tight { padding-top: 0; }
@@ -223,9 +217,6 @@ html:not(.js) .bent__more { display: none; }
 }
 @media (max-width: 860px) {
   .tabs { overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-  .fronts--bent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bent { scroll-margin-top: 88px; }
-  .bent + .bent { margin-top: 64px; }
   .info { grid-template-columns: minmax(0, 1fr); }
   .split, .split--form { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
