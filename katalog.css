@@ -106,12 +106,12 @@ html:not(.js) .finish { display: none; }
 .sheet h2 { font-size: 24px; font-weight: 500; line-height: 1.2; }
 .sheet__close { flex: none; width: 44px; height: 44px; margin: -4px -12px 0 0; border: 0; background: none; color: inherit; font: 400 24px/1 var(--font-sans); cursor: pointer; }
 
-/* Zdjęcie 1:1 na całą wysokość okna, obok kolumna czterech kwadratowych miniatur o tej samej łącznej wysokości. */
-.sheet--front { --thumb: calc((var(--pic) - 24px) / 4); --pic: min(100dvh - 48px, (100vw - 416px) / 1.26, 820px); width: max-content; max-width: calc(100% - 48px); max-height: calc(100dvh - 32px); border-radius: 2px; overflow-x: hidden; }
+/* Zdjęcie 1:1, pod nim rząd czterech kwadratowych miniatur o tej samej łącznej szerokości. */
+.sheet--front { --thumb: calc((var(--pic) - 24px) / 4); --pic: min((100dvh - 50px) / 1.25, 100vw - 404px, 760px); width: max-content; max-width: calc(100% - 48px); max-height: calc(100dvh - 32px); border-radius: 2px; overflow-x: hidden; }
 .sheet--front[open] { display: grid; grid-template-columns: auto 340px; }
-.detail__pic { display: grid; grid-template-columns: var(--thumb) var(--pic); gap: 8px; }
-.detail__pic > img { order: 2; display: block; width: var(--pic); height: var(--pic); object-fit: cover; background: #d6d6d6; }
-.detail__thumbs { display: grid; gap: 8px; align-content: start; }
+.detail__pic { display: grid; align-content: start; gap: 8px; }
+.detail__pic > img { display: block; width: var(--pic); height: var(--pic); object-fit: cover; background: #d6d6d6; }
+.detail__thumbs { display: grid; grid-template-columns: repeat(4, var(--thumb)); gap: 8px; }
 .detail__thumbs button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
 .detail__thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #d6d6d6; }
 .detail__thumbs button::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0 var(--c-ink); transition: box-shadow var(--t-hover) var(--ease); }
@@ -126,8 +126,9 @@ html:not(.js) .finish { display: none; }
 .detail__size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
 .detail__size .field__input { padding: 10px 12px; font-size: 16px; }
 .detail__size [aria-invalid] { outline: 2px solid #b3261e; outline-offset: -2px; }
-.detail__err { margin-top: 8px; color: #b3261e; }
-.detail__err:empty { display: none; }
+/* Komunikat zastępuje linię z opisem, więc okno się nie wydłuża. */
+.detail__err { color: #b3261e; }
+.detail__err:empty, .detail__line:has(+ .detail__err:not(:empty)) { display: none; }
 .detail__act { display: flex; gap: 8px; margin-top: 28px; }
 .detail__act .btn-solid { flex: 1; padding-inline: 12px; white-space: nowrap; }
 
@@ -152,10 +153,11 @@ html:not(.js) .finish { display: none; }
   .toolbar__inner { flex-wrap: wrap; }
   .toolbar .finish { margin-bottom: 12px; }
   /* Telefon: okno na cały ekran, wszystko widoczne bez przewijania; zdjęcie bierze miejsce, które zostaje. */
-  .sheet--front { --pic: clamp(200px, 100svh - 332px, (100vw - 8px) / 1.255); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
-  .sheet--front[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .detail__pic { grid-template-columns: var(--thumb) minmax(0, 1fr); }
-  .detail__pic > img { width: 100%; }
+  .sheet--front { --thumb: 60px; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  .sheet--front[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 100vw) auto 1fr; }
+  .detail__pic { display: contents; }
+  .detail__pic > img { width: 100%; height: 100%; min-height: 0; }
+  .detail__thumbs { padding: 8px 16px 0; }
   .detail__txt { padding: 14px 16px 16px; }
   .detail__txt .finish { margin-top: 10px; }
   .detail__size { margin-top: 12px; }

@@ -138,12 +138,11 @@ if (fronts.length) {
       <div class="detail__thumbs" role="group" aria-label="Zdjęcia">${SHOTS.map(([shot, label]) => `<button type="button" data-shot="${shot}" aria-label="${label}"><img alt=""></button>`).join('')}</div></div>
     <div class="detail__txt">
       <div class="detail__head"><h2 id="front-title" tabindex="-1" autofocus></h2><p class="product__price" data-price></p></div>
-      <p data-desc></p>
-      <p class="detail__spec" data-spec></p>
+      <p class="detail__line"><span data-desc></span> · <span class="detail__spec" data-spec></span></p>
+      <p class="detail__err" role="alert" data-err></p>
       ${finishSwitch ? finishSwitch.outerHTML : ''}
       <div class="detail__size">${[['w', 'Szer. [mm]', ''], ['h', 'Wys. [mm]', ''], ['q', 'Sztuk', 1]]
         .map(([key, label, value]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-size="${key}" value="${value}"></label>`).join('')}</div>
-      <p class="detail__err" role="alert" data-err></p>
       <div class="detail__act"><button class="btn-solid" type="button" data-add>Dodaj do wyceny</button>
         <button class="btn-line" type="button" data-step="-1" aria-label="Poprzedni wzór">←</button><button class="btn-line" type="button" data-step="1" aria-label="Następny wzór">→</button></div>
     </div>
@@ -200,7 +199,7 @@ if (fronts.length) {
   $d('[data-add]').addEventListener('click', (e) => {
     const bad = sizes.filter(wrong);
     sizes.forEach((input) => (wrong(input) ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid')));
-    $d('[data-err]').textContent = bad.length ? 'Wpisz szerokość, wysokość i liczbę sztuk.' : '';
+    $d('[data-err]').textContent = bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
     if (bad.length) { bad[0].focus(); return; }
     addToQuote(fronts[current], e.currentTarget, Object.fromEntries(sizes.map((input) => [input.dataset.size, input.value])));
   });
