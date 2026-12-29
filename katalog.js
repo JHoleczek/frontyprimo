@@ -283,7 +283,6 @@ function applyFinish(next) {
       if (img.getAttribute('src') !== src) img.src = src;
     });
   });
-  document.querySelectorAll('[data-bent]').forEach((img) => { img.src = photo(img.dataset.bent, 'przod'); });
   refreshDetail();
 }
 document.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => {

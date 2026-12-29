@@ -180,20 +180,14 @@ html:not(.js) .finish { display: none; }
   .detail__act .btn-line { padding-inline: 16px; }
 }
 
-/* ---------- Fronty gięte: duże zdjęcie typu i obok wzory ryflowania ---------- */
-.fronts--bent { gap: 24px 8px; }
-.fronts--bent .front__shot { aspect-ratio: 1; margin-bottom: 8px; }
-.bent { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: start; scroll-margin-top: 148px; }
+/* ---------- Fronty gięte: równy grid, najpierw 8 wzorów każdego typu ---------- */
+.fronts--bent { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fronts--bent .front__shot { aspect-ratio: 1; }
+.bent { scroll-margin-top: 148px; }
 .bent + .bent { margin-top: 96px; }
-.bent__big { position: sticky; top: 148px; aspect-ratio: 489 / 551; overflow: hidden; background: #c9c9c9; color: var(--c-white); }
-.bent__big img { width: 100%; height: 100%; object-fit: cover; }
-.bent__big::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0) 50%); }
-.bent__txt { position: absolute; z-index: 1; left: 24px; right: 24px; bottom: 24px; }
-.bent__txt h2 { font-size: 24px; font-weight: 500; line-height: 1.2; }
-.bent__txt p { margin-top: 8px; font-size: 16px; font-weight: 400; line-height: 1.5; }
-.js .fronts--bent:not(.is-all) > :nth-child(n + 7) { display: none; }
+.js .fronts--bent:not(.is-all) > :nth-child(n + 9) { display: none; }
 html:not(.js) .bent__more { display: none; }
-.bent__more { margin-top: 24px; }
+.bent__more { margin-top: 32px; }
 
 /* ---------- Strony informacyjne ---------- */
 .section--tight { padding-top: 0; }
@@ -225,19 +219,13 @@ html:not(.js) .bent__more { display: none; }
 [data-trim] .detail__err { margin-top: 8px; }
 
 @media (max-width: 1100px) {
-  .bent { gap: 32px; }
   .info--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
   .tabs { overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-  .bent { grid-template-columns: minmax(0, 1fr); gap: 16px; scroll-margin-top: 88px; }
-  .bent + .bent { margin-top: 56px; }
-  .bent__big { position: relative; top: 0; aspect-ratio: 1; }
-  /* Telefon: wzory w jednym rzędzie przewijanym palcem, jak Bestsellery. */
-  .bent__more { display: none; }
-  .fronts--bent { display: flex; gap: 8px; margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-  .fronts--bent > .front { flex: 0 0 min(42vw, 220px); scroll-snap-align: start; }
-  .js .fronts--bent:not(.is-all) > :nth-child(n + 7) { display: block; }
+  .fronts--bent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bent { scroll-margin-top: 88px; }
+  .bent + .bent { margin-top: 64px; }
   .info { grid-template-columns: minmax(0, 1fr); }
   .split, .split--form { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
