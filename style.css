@@ -363,11 +363,11 @@ html:has(.zoom[open]) { overflow: hidden; }
 
 /* ---------- Hover, jeden dla całej strony ---------- */
 /* Napisy: linia rysuje się od lewej. Zdjęcia: przenikają w drugie ujęcie (main.js wczytuje je tylko tam, gdzie jest kursor). */
-.line, .product__name, .front__name button, .nav__links a, .footer__col a, .crumbs a, .tabs a, .info a, .split__tel a, .link, .faq__a a, .upload__pick {
+.line, .product__name, .front__name :is(a, button), .nav__links a, .footer__col a, .crumbs a, .tabs a, .info a, .split__tel a, .link, .faq__a a, .upload__pick {
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
 }
-.line, .product__name, .front__name button, .footer__col a, .crumbs a, .info a, .split__tel a, .link, .faq__a a, .upload__pick { padding-bottom: 2px; }
-.line, .product__name, .front__name button, .footer__col a, .crumbs a, .info a, .split__tel a { transition: background-size var(--t-line) var(--ease), color var(--t-hover) var(--ease); }
+.line, .product__name, .front__name :is(a, button), .footer__col a, .crumbs a, .info a, .split__tel a, .link, .faq__a a, .upload__pick { padding-bottom: 2px; }
+.line, .product__name, .front__name :is(a, button), .footer__col a, .crumbs a, .info a, .split__tel a { transition: background-size var(--t-line) var(--ease), color var(--t-hover) var(--ease); }
 .nav__links a, .tabs a { transition: background-size var(--t-line) var(--ease), color var(--t-hover) var(--ease); }
 .link, .faq__a a, .upload__pick { background-size: 100% 1px; } /* linki w tekście są podkreślone zawsze, na hoverze linia rysuje się od nowa */
 .tabs a { background-size: 0 2px; }
@@ -377,7 +377,7 @@ html:has(.zoom[open]) { overflow: hidden; }
 @keyframes line-in { from { background-size: 0 1px; } }
 @media (hover: hover) {
   .nav__links a:hover, .footer__col a:hover, .crumbs a:hover, .info a:hover, .split__tel a:hover,
-  .product:hover .product__name, .type-card:hover .line, .front:hover .front__name button, .faq__q button:hover .line { background-size: 100% 1px; }
+  .product:hover .product__name, .type-card:hover .line, .front:hover .front__name :is(a, button), .faq__q button:hover .line { background-size: 100% 1px; }
   .tabs a:hover { background-size: 100% 2px; }
   .link:hover, .faq__a a:hover, .upload__drop:hover .upload__pick { animation: line-in var(--t-line) var(--ease); }
   .product:hover .alt-shot, .type-card:hover .alt-shot, .work:hover .alt-shot, .front:hover .front__alt { opacity: 1; }

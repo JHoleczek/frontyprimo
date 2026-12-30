@@ -22,7 +22,8 @@ function save() {
 // ---------- Wykończenie na zdjęciach: lakier albo fornir ----------
 // Które wykończenia ma podstrona, decyduje przełącznik w jej HTML (angielskie go nie mają: tylko lakier).
 const FINISHES = { lakier: 'lakier', dab: 'fornir dąb', orzech: 'fornir orzech' };
-const finishSwitch = document.querySelector('.toolbar [data-pick]');
+const item = document.querySelector('[data-item]'); // strona pojedynczego wzoru
+const finishSwitch = document.querySelector('.toolbar [data-pick], [data-item] [data-pick]');
 const FINISH_KEY = 'primo-wykonczenie';
 let finish = 'lakier';
 try {
@@ -359,7 +360,11 @@ if (fronts.length) {
   };
 
   fronts.forEach((front, i) => {
-    front.querySelector('[data-front-open]').addEventListener('click', () => show(i));
+    front.querySelector('[data-front-open]').addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // nowa karta: osobna strona wzoru
+      e.preventDefault();
+      show(i);
+    });
   });
   // Wymiary wpisuje klient; bez szerokości, wysokości i liczby sztuk front nie trafia na listę.
   const wrong = (input) => input.tagName === 'INPUT' && !(Number(input.value) >= 1);
@@ -448,7 +453,43 @@ function applyFinish(next) {
   });
   refreshDetail();
 }
-if (fronts.length) {
+if (item) {
+  const $i = (s) => item.querySelector(s);
+  const code = item.dataset.item;
+  let shot = 'detal';
+  const itemSrc = (s, dir) => (s === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/${dir}/${s}_${code}.webp`);
+  const setSrc = (img, src) => { if (img.getAttribute('src') !== src) img.src = src; };
+  const showShot = () => {
+    setSrc($i('[data-item-img]'), itemSrc(shot, 'duze'));
+    $i('.item__big').classList.toggle('is-drawing', shot === 'rysunek');
+    item.querySelectorAll('[data-item-shot]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.itemShot === shot));
+      setSrc(b.firstElementChild, itemSrc(b.dataset.itemShot, 'mini'));
+    });
+  };
+  refreshDetail = () => {
+    showShot();
+    $i('[data-item-ral-field]').hidden = finish !== 'lakier';
+  };
+  item.querySelectorAll('[data-item-shot]').forEach((b) => b.addEventListener('click', () => { shot = b.dataset.itemShot; showShot(); }));
+  item.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); $i('[data-item-err]').textContent = ''; });
+  $i('[data-item-add]').addEventListener('click', (e) => {
+    const inputs = [...item.querySelectorAll('[data-item-size]')];
+    const ral = $i('[data-item-ral]');
+    const color = finish === 'lakier' ? ralOf(ral.value) : '';
+    const bad = inputs.filter((el) => !(Number.isInteger(Number(el.value)) && el.value >= 1 && el.value <= (el.dataset.itemSize === 'q' ? 9999 : 3200)));
+    if (color === null) bad.push(ral);
+    [...inputs, ral].forEach((el) => el.removeAttribute('aria-invalid'));
+    bad.forEach((el) => el.setAttribute('aria-invalid', 'true'));
+    $i('[data-item-err]').textContent = !bad.length ? '' : bad[0] === ral ? RAL_ERR : bad.some((el) => el.value > 3200) ? 'Wymiary mogą mieć najwyżej 3200 mm.' : 'Wpisz wymiary i liczbę sztuk.';
+    if (bad.length) { bad[0].focus(); return; }
+    const v = Object.fromEntries(inputs.map((el) => [el.dataset.itemSize, el.value]));
+    addToQuote({ code, desc: item.dataset.opis, ral: color, f: finish, ...v }, e.currentTarget);
+  });
+  const want = location.hash.slice(1);
+  if (item.querySelector(`[data-finish="${CSS.escape(want)}"]`)) finish = want;
+}
+if (fronts.length || item) {
   applyFinish(finish);
   document.querySelectorAll('[data-finish]').forEach((b) => b.addEventListener('click', () => {
     applyFinish(b.dataset.finish);
