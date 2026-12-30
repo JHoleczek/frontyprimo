@@ -18,14 +18,14 @@ function save() {
 // ---------- Wykończenie na zdjęciach: lakier albo fornir ----------
 // Które wykończenia ma podstrona, decyduje przełącznik w jej HTML (angielskie go nie mają: tylko lakier).
 const FINISHES = { lakier: 'lakier', dab: 'fornir dąb', orzech: 'fornir orzech' };
-const finishSwitch = document.querySelector('.toolbar .finish');
+const finishSwitch = document.querySelector('.toolbar [data-pick]');
 const FINISH_KEY = 'primo-wykonczenie';
 let finish = 'lakier';
 try {
   const saved = localStorage.getItem(FINISH_KEY);
   if (finishSwitch?.querySelector(`[data-finish="${CSS.escape(saved || '')}"]`)) finish = saved;
 } catch { /* jw. */ }
-const photo = (code, shot, f = finish) => code === 'SZT' ? 'assets/meblowe-sztukateria.webp' : `assets/katalog/${f}/${shot}_${code}.webp`;
+const photo = (code, shot, f = finish) => code === 'SZT' ? 'assets/karty/sztukateria.webp' : `assets/katalog/${f}/${shot}_${code}.webp`;
 const onlyLacquer = (code) => code === 'SZT' || (/^F[AB]/.test(code) && !/^FA1[56]$/.test(code));
 // Fronty gięte mają w kodzie typ i ryflowanie (FGN-FR05); szerokość wynika z promienia, więc na liście zmienia się tylko wysokość i sztuki.
 const isBent = (code) => code.includes('-');
@@ -267,7 +267,7 @@ if (fronts.length) {
   detail.querySelectorAll('[data-shot]').forEach((b) => b.addEventListener('click', () => setShot(fronts[current].dataset.front, b.dataset.shot)));
   detail.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.step))));
   detail.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, select')) return;
+    if (e.target.closest('input, select, [data-pick]')) return;
     if (e.key === 'ArrowLeft') show(current - 1);
     if (e.key === 'ArrowRight') show(current + 1);
   });
@@ -276,6 +276,10 @@ if (fronts.length) {
 function applyFinish(next) {
   finish = next;
   document.querySelectorAll('[data-finish]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.finish === finish)));
+  document.querySelectorAll('[data-pick]').forEach((p) => {
+    p.querySelector('[data-pick-name]').textContent = p.querySelector(`[data-finish="${finish}"]`).textContent;
+    p.querySelector('[data-pick-swatch]').className = `swatch swatch--${finish}`;
+  });
   fronts.forEach((front) => {
     const [main, alt] = front.querySelectorAll('.front__shot img');
     [[main, 'przod'], [alt, isBent(front.dataset.front) ? 'detal' : 'kat']].forEach(([img, shot]) => {
@@ -292,6 +296,30 @@ if (fronts.length) {
     try { localStorage.setItem(FINISH_KEY, finish); } catch { /* jw. */ }
   }));
 }
+
+// Lista rozwijana wykończeń: na pasku i w oknie wzoru.
+document.querySelectorAll('[data-pick]').forEach((p) => {
+  const open = p.querySelector('[data-pick-open]');
+  const menu = p.querySelector('[data-pick-menu]');
+  const options = [...menu.querySelectorAll('button')];
+  const toggle = (on, focus) => {
+    menu.hidden = !on;
+    open.setAttribute('aria-expanded', String(on));
+    if (focus) (on ? menu.querySelector('[aria-pressed="true"]') : open).focus();
+  };
+  open.addEventListener('click', (e) => toggle(menu.hidden, e.detail === 0)); // z klawiatury od razu na liście
+  menu.addEventListener('click', (e) => { if (e.target.closest('button')) toggle(false, true); });
+  p.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); toggle(false, true); }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    if (menu.hidden) { toggle(true, true); return; }
+    const next = options.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+    options[(next + options.length) % options.length].focus();
+  });
+  p.addEventListener('focusout', (e) => { if (e.relatedTarget && !p.contains(e.relatedTarget)) toggle(false); });
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !p.contains(e.target)) toggle(false); });
+});
 
 // Link do konkretnego wzoru, np. ryflowane.html#fr05-orzech (Bestsellery): ustawia wykończenie i otwiera okno.
 if (fronts.length) {

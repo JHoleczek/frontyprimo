@@ -57,12 +57,34 @@ html { scroll-padding-top: calc(var(--nav-h) + 16px); }
 .tabs a:hover { color: var(--c-black); }
 .tabs a[aria-current] { color: var(--c-black); }
 
-/* Przełącznik wykończenia na zdjęciach */
-.finish { display: inline-flex; border: 1px solid var(--c-ink); border-radius: 2px; }
-.finish button { padding: 7px 16px; border: 0; background: none; color: var(--c-ink); font: 400 16px/normal var(--font-sans); cursor: pointer; transition: background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease); }
-.finish button[aria-pressed="true"] { background: var(--c-ink); color: var(--c-white); }
+/* Wykończenie na zdjęciach: lista rozwijana */
+.pick { position: relative; font-size: 16px; font-weight: 400; }
+.pick__btn, .pick__menu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--c-ink); font: inherit; white-space: nowrap; cursor: pointer; }
+.pick__btn { padding: 10px 0; }
+.pick__label { color: var(--c-muted); }
+.pick__name { padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+.pick__arrow { flex: none; transition: transform var(--t-hover) var(--ease); }
+.pick__btn[aria-expanded="true"] .pick__arrow { transform: rotate(180deg); }
+.pick__menu { position: absolute; top: 100%; right: 0; z-index: 5; min-width: 168px; padding: 8px 0; border: 1px solid #d9d9d9; background: var(--c-white); }
+.pick__menu[hidden] { display: none; }
+.pick__menu button { width: 100%; padding: 10px 16px; color: var(--c-muted); }
+.pick__menu button[aria-pressed="true"] { color: var(--c-ink); }
+.pick__menu button[aria-pressed="true"] .line { background-size: 100% 1px; }
+@media (hover: hover) {
+  .pick__btn:hover .pick__name { animation: line-in var(--t-line) var(--ease); }
+  .pick__menu button:hover { color: var(--c-ink); }
+  .pick__menu button:hover .line { background-size: 100% 1px; }
+}
+html:not(.js) .pick { display: none; }
+.detail__txt .pick { align-self: flex-start; margin-top: 12px; }
+.detail__txt .pick__menu { right: auto; left: 0; }
+
+/* Wybór z kilku opcji w tekście (sztukateria) */
+.finish { display: inline-flex; flex-wrap: wrap; gap: 4px 24px; }
+.finish button { padding: 8px 0 4px; border: 0; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; color: var(--c-muted); font: 400 16px/normal var(--font-sans); cursor: pointer; transition: background-size var(--t-line) var(--ease), color var(--t-hover) var(--ease); }
+.finish button[aria-pressed="true"] { background-size: 100% 1px; color: var(--c-ink); }
+@media (hover: hover) { .finish button:hover { background-size: 100% 1px; color: var(--c-ink); } }
 html:not(.js) .finish { display: none; }
-.detail__txt .finish { margin-top: 16px; }
 
 /* ---------- Karty wzorów ---------- */
 .section--catalog { padding-top: 48px; }
@@ -125,7 +147,6 @@ html:not(.js) .finish { display: none; }
 .detail__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
 .detail__head h2 { outline: none; }
 .detail__spec { color: var(--c-muted); }
-.detail__txt .finish { align-self: flex-start; }
 .detail__size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
 .detail__size .field__input { padding: 10px 12px; font-size: 16px; }
 .detail__size--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
@@ -160,7 +181,8 @@ html:not(.js) .finish { display: none; }
   .toolbar { position: static; }
   .tabs { gap: 24px; min-height: 52px; }
   .toolbar__inner { flex-wrap: wrap; }
-  .toolbar .finish { margin-bottom: 12px; }
+  .toolbar .pick { margin-bottom: 6px; }
+  .toolbar .pick__menu { right: auto; left: 0; }
   /* Telefon: okno na cały ekran, wszystko widoczne bez przewijania; zdjęcie bierze miejsce, które zostaje. */
   .sheet--front { --thumb: min(60px, (100vw - 32px - 8px * (var(--n) - 1)) / var(--n)); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
   .sheet--front[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 100vw) auto 1fr; }
@@ -168,7 +190,7 @@ html:not(.js) .finish { display: none; }
   .detail__big { width: 100%; height: 100%; min-height: 0; }
   .detail__thumbs { padding: 8px 16px 0; }
   .detail__txt { padding: 14px 16px 16px; }
-  .detail__txt .finish { margin-top: 10px; }
+  .detail__txt .pick { margin-top: 2px; }
   .detail__size { margin-top: 12px; }
   .detail__size--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .detail__size--4 .field__input { padding-inline: 8px; }
