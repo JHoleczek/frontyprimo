@@ -135,6 +135,7 @@ html:not(.js) .finish { display: none; }
 .detail__big { position: relative; width: var(--pic); height: var(--pic); }
 .detail__big > img { display: block; width: 100%; height: 100%; object-fit: cover; background: #d6d6d6; }
 .detail__big.is-drawing > img { object-fit: contain; background: var(--c-white); }
+.detail__noimg { position: absolute; inset: 40% 10% auto; font-size: 16px; font-weight: 400; text-align: center; }
 .detail__pdf { position: absolute; right: 3%; top: 50%; padding: 7px 14px; background: var(--c-ink); color: var(--c-white); font-size: 16px; font-weight: 400; }
 .detail__big.is-bent .detail__pdf { top: auto; bottom: 2%; }
 .detail__thumbs { display: grid; grid-template-columns: repeat(var(--n), var(--thumb)); gap: 8px; }
@@ -168,6 +169,10 @@ html:not(.js) .finish { display: none; }
 .quote__empty { margin-top: 24px; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--c-muted); }
 .quote__end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .quote__end .btn-solid { padding-inline: 28px; }
+.quote__form { display: grid; gap: 14px; width: 100%; font-size: 16px; font-weight: 400; line-height: 1.5; }
+.quote__form .field__label { font-size: 16px; }
+.quote__form textarea { height: auto; padding: 12px; resize: vertical; }
+.quote__trap { position: absolute; left: -9999px; }
 .quote__msg { width: 100%; font-size: 16px; font-weight: 400; color: var(--c-muted); }
 
 @media (max-width: 860px) {

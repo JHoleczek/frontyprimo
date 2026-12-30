@@ -1,7 +1,12 @@
 // Katalog frontów: okno szczegółów i lista do wyceny (wspólna dla wszystkich stron).
 
+// Rysunki giętych liczą się z wybranych wymiarów; moduł pobiera się dopiero przy otwarciu takiego wzoru.
+const VER = new URL(document.currentScript.src).search;
+let drawing = null;
 const MAIL = 'biuro.primomeble@gmail.com';
 const STORE_KEY = 'primo-fronty';
+// Adres panelu zamówień. Ma go tylko wersja na hosting z PHP; bez niego lista idzie zwykłym mailem.
+const API = document.querySelector('meta[name="primo-api"]')?.content || '';
 
 const state = { list: [] };
 try {
@@ -42,7 +47,14 @@ quote.innerHTML = `
   <div class="sheet__top"><h2 id="quote-title">Lista do wyceny</h2><button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button></div>
   <div data-rows></div>
   <div class="quote__end" data-end>
-    <a class="btn-solid" data-mail>WYŚLIJ MAILEM</a>
+    ${API ? `<form class="quote__form" data-send novalidate>
+      <p>Podaj dane, a odeślemy wycenę. Nic teraz nie płacisz.</p>
+      ${[['firma', 'Firma*', 'text', 'organization', 150], ['osoba', 'Imię i nazwisko*', 'text', 'name', 100], ['telefon', 'Telefon*', 'tel', 'tel', 40], ['mail', 'E-mail*', 'email', 'email', 190]]
+        .map(([name, label, type, auto, max]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" name="${name}" type="${type}" autocomplete="${auto}" maxlength="${max}" required></label>`).join('')}
+      <label class="field"><span class="field__label">Uwagi, np. kolor RAL</span><textarea class="field__input" name="uwagi" rows="3" maxlength="3000"></textarea></label>
+      <label class="quote__trap" aria-hidden="true">Nie wypełniaj<input name="www" tabindex="-1" autocomplete="off"></label>
+      <button class="btn-solid" type="submit">WYŚLIJ ZAPYTANIE</button>
+    </form>` : '<a class="btn-solid" data-mail>WYŚLIJ MAILEM</a>'}
     <button class="btn-line" type="button" data-copy>Kopiuj listę</button>
     <p class="quote__msg" role="status" data-msg></p>
   </div>`;
@@ -54,7 +66,7 @@ const listText = () => state.list
   .map((r) => `${isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code} (${r.desc}), ${FINISHES[finishOf(r)]}, ${size(r)}, ${r.q || '?'} szt.`).join('\n');
 
 function updateLinks() {
-  $q('[data-mail]').href = `mailto:${MAIL}?subject=${encodeURIComponent('Zapytanie o wycenę frontów')}&body=${
+  if (!API) $q('[data-mail]').href = `mailto:${MAIL}?subject=${encodeURIComponent('Zapytanie o wycenę frontów')}&body=${
     encodeURIComponent(`Dzień dobry,\r\nproszę o wycenę frontów:\r\n\r\n${listText().replace(/\n/g, '\r\n')}\r\n`)}`;
   document.querySelectorAll('[data-quote-count]').forEach((el) => {
     el.hidden = !state.list.length;
@@ -117,6 +129,49 @@ quote.addEventListener('click', async (e) => {
     }
   }
 });
+// Wysyłka do panelu zamówień. Klucz pilnuje, żeby powtórzone wysłanie tej samej listy nie założyło drugiego zapytania.
+let sendKey = null;
+let sentJson = '';
+$q('[data-send]')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const msg = $q('[data-msg]');
+  const mark = (names) => {
+    [...form.elements].forEach((el) => el.removeAttribute('aria-invalid'));
+    names.forEach((n) => form.elements[n]?.setAttribute('aria-invalid', 'true'));
+    form.elements[names[0]]?.focus();
+  };
+  const bad = [...form.elements].filter((el) => el.name && !el.checkValidity()).map((el) => el.name);
+  mark(bad);
+  if (bad.length) { msg.textContent = 'Uzupełnij zaznaczone pola.'; return; }
+  const data = {
+    ...Object.fromEntries(new FormData(form)),
+    pozycje: state.list.map((r) => ({ kod: isBent(r.code) && r.name ? r.name : r.code, opis: r.desc, wykonczenie: finishOf(r), szer: r.w, wys: r.h, sztuk: r.q })),
+  };
+  const json = JSON.stringify(data);
+  if (json !== sentJson) { sendKey = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); sentJson = json; }
+  const button = form.querySelector('[type=submit]');
+  button.disabled = true;
+  msg.textContent = 'Wysyłam…';
+  try {
+    const res = await fetch(`${API}wycena.php`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, klucz: sendKey }) });
+    const out = await res.json();
+    if (res.ok) {
+      state.list = [];
+      save();
+      form.reset();
+      renderQuote();
+      $q('[data-rows]').innerHTML = `<p class="quote__empty">Dziękujemy, zapytanie nr ${Number(out.numer)} jest już u nas.${out.mail ? ' Potwierdzenie wysłaliśmy na podany e-mail.' : ''}</p>`;
+    } else {
+      if (out.pola) mark(out.pola);
+      msg.textContent = out.blad;
+    }
+  } catch {
+    msg.textContent = 'Nie udało się wysłać. Sprawdź połączenie i spróbuj ponownie.';
+  } finally {
+    button.disabled = false;
+  }
+});
 document.querySelectorAll('[data-quote-open]').forEach((b) => b.addEventListener('click', () => {
   renderQuote();
   quote.showModal();
@@ -127,11 +182,12 @@ renderQuote();
 const fronts = [...document.querySelectorAll('[data-front]')];
 const sheets = [quote];
 const SHOTS = [['detal', 'Z bliska'], ['przod', 'Na wprost'], ['kat', 'Pod kątem'], ['przekroj', 'Przekrój'], ['rysunek', 'Rysunek techniczny']];
+const BLANK = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221%22 height=%221%22/%3E';
 const shotsOf = (code) => SHOTS.filter(([s]) => !isBent(code) || s === 'detal' || s === 'przod' || (s === 'rysunek' && code !== 'SZT'));
 const firstShot = (code) => (isBent(code) ? 'przod' : 'detal');
 // Okno wzoru: osobne kwadratowe zdjęcia 1600 x 1600.
-const bigPhoto = (code, shot) => shot === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
-const thumb = (code, shot) => shot === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
+const bigPhoto = (code, shot) => shot === 'rysunek' && !isBent(code) ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
+const thumb = (code, shot) => shot === 'rysunek' && !isBent(code) ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
 const SPEC = { 'Grubość płyty': 'Płyta', 'Głębokość frezu': 'frez', 'Szerokość ramy': 'rama', 'Szerokość rantu': 'rant' };
 // Pola w oknie: płaskie mają szerokość i wysokość, gięte parametry łuku z katalogu.
 const range = (a, b, step) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step);
@@ -160,7 +216,7 @@ if (fronts.length) {
   detail.className = 'sheet sheet--front';
   detail.setAttribute('aria-labelledby', 'front-title');
   detail.innerHTML = `
-    <div class="detail__pic"><div class="detail__big"><img data-img alt="" width="1600" height="1600"><a class="detail__pdf" data-pdf hidden download>Pobierz PDF</a></div>
+    <div class="detail__pic"><div class="detail__big"><img data-img alt="" width="1600" height="1600"><p class="detail__noimg" role="status" data-noimg></p><a class="detail__pdf" href="#" data-pdf hidden download>Pobierz PDF</a></div>
       <div class="detail__thumbs" role="group" aria-label="Zdjęcia">${SHOTS.map(([shot, label]) => `<button type="button" data-shot="${shot}" aria-label="${label}"><img alt=""></button>`).join('')}</div></div>
     <div class="detail__txt">
       <div class="detail__head"><h2 id="front-title" tabindex="-1" autofocus></h2><p class="product__price" data-price></p></div>
@@ -177,15 +233,38 @@ if (fronts.length) {
   const $d = (s) => detail.querySelector(s);
   let current = 0;
   let currentShot = 'detal';
+  // Rysunek giętego: miniatura i duży obraz zawsze dla wymiarów z pól. Błędny wymiar ukrywa rysunek, zamiast pokazać stary.
+  const bentArgs = () => {
+    const v = values();
+    return [kind, fronts[current].dataset.front.split('-')[1], v, BENT_CODE[kind](v)];
+  };
+  const drawBent = async () => {
+    if (kind === 'flat' || !isBent(fronts[current].dataset.front)) return;
+    try { drawing ||= await import(`./rysunek.js${VER}`); } catch { return; }
+    if (kind === 'flat') return;
+    const args = bentArgs();
+    const err = kind === 'FGP' && outOfRange({ ...args[2], h: 0 });
+    const src = err ? '' : drawing.adresSvg(drawing.rysunek(...args));
+    const big = currentShot === 'rysunek';
+    $d('[data-shot="rysunek"]').firstElementChild.src = src || BLANK;
+    if (!big) return;
+    $d('[data-img]').src = src || BLANK;
+    $d('[data-img]').alt = err ? err[1] : `Rysunek techniczny ${args[3]} ${args[1]}`;
+    $d('[data-pdf]').hidden = Boolean(err);
+    $d('[data-noimg]').textContent = err ? err[1] : '';
+  };
   const setShot = (code, shot) => {
     currentShot = shot;
-    $d('[data-img]').src = bigPhoto(code, shot);
+    $d('[data-noimg]').textContent = '';
+    const live = shot === 'rysunek' && isBent(code);
+    $d('[data-img]').src = live ? BLANK : bigPhoto(code, shot);
     $d('.detail__big').classList.toggle('is-drawing', shot === 'rysunek');
     $d('.detail__big').classList.toggle('is-bent', isBent(code));
     $d('[data-pdf]').hidden = shot !== 'rysunek';
-    if (shot === 'rysunek') $d('[data-pdf]').href = `assets/rysunki/${code}.pdf`;
+    if (shot === 'rysunek' && !live) $d('[data-pdf]').href = `assets/rysunki/${code}.pdf`;
     $d('[data-img]').alt = `Front ${code}: ${SHOTS.find(([s]) => s === shot)[1].toLowerCase()}`;
     detail.querySelectorAll('[data-shot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shot === shot)));
+    if (live) drawBent();
   };
 
   const setThumbs = (code) => {
@@ -193,8 +272,9 @@ if (fronts.length) {
     detail.style.setProperty('--n', shots.length);
     detail.querySelectorAll('[data-shot]').forEach((b) => {
       b.hidden = !shots.includes(b.dataset.shot);
-      if (!b.hidden) b.firstElementChild.src = thumb(code, b.dataset.shot);
+      if (!b.hidden && !(isBent(code) && b.dataset.shot === 'rysunek')) b.firstElementChild.src = thumb(code, b.dataset.shot);
     });
+    drawBent();
   };
   // Pola zależą od typu frontu; przy przechodzeniu strzałkami w obrębie typu wpisane wymiary zostają.
   let kind = '';
@@ -242,6 +322,28 @@ if (fronts.length) {
     if (!wrong(e.target)) e.target.removeAttribute('aria-invalid');
     if (!detail.querySelector('[aria-invalid]')) $d('[data-err]').textContent = '';
     setTitle();
+    drawBent();
+  });
+  $d('[data-pdf]').addEventListener('click', async (e) => {
+    if (!isBent(fronts[current].dataset.front)) return;
+    e.preventDefault();
+    const link = e.currentTarget;
+    if (link.dataset.busy) return;
+    link.dataset.busy = '1';
+    link.textContent = 'Przygotowuję…';
+    try {
+      const args = bentArgs();
+      const url = URL.createObjectURL(await drawing.pdf(...args));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${args[3]}-${args[1]}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      link.textContent = 'Pobierz PDF';
+    } catch {
+      link.textContent = 'Nie udało się, spróbuj ponownie';
+    }
+    delete link.dataset.busy;
   });
   // Zakresy z katalogu giętych: wysokość do 3200 mm, L od R+50 do 700 mm.
   const outOfRange = (v) => {

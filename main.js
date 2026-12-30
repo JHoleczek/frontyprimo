@@ -156,7 +156,8 @@ document.querySelectorAll('[data-faq-toggle]').forEach((btn) => {
 });
 
 // Prześlij projekt: przeciąganie pliku i sprawdzenie wymaganych pól.
-// To prototyp, więc formularz niczego nie wysyła.
+// Plik trafia do panelu zamówień tylko w wersji na hosting z PHP (meta primo-api). Bez niej formularz niczego nie wysyła.
+const projectApi = document.querySelector('meta[name="primo-api"]')?.content;
 const uploadForm = document.querySelector('[data-upload-form]');
 if (uploadForm) {
   const drop = uploadForm.querySelector('[data-dropzone]');
@@ -164,6 +165,7 @@ if (uploadForm) {
   const fileLabel = uploadForm.querySelector('[data-file-label]');
   const note = uploadForm.querySelector('[data-form-note]');
   const defaultNote = note.textContent;
+  const defaultLabel = fileLabel.textContent;
   const MAX_BYTES = 20 * 1024 * 1024;
 
   const showFile = () => {
@@ -181,11 +183,51 @@ if (uploadForm) {
     e.preventDefault();
     if (!e.dataTransfer.files.length) return;
     fileInput.files = e.dataTransfer.files;
+    sendKey = '';
     showFile();
   });
 
+  let sendKey = '';
+  const say = (text, state) => {
+    note.classList.remove('is-error', 'is-ok');
+    note.textContent = text;
+    if (state) note.classList.add(state);
+  };
+  // Zmiana treści to nowe zapytanie, a powtórzenie po zerwanym połączeniu ma ten sam klucz.
+  uploadForm.addEventListener('input', () => { sendKey = ''; });
+  const sendProject = async () => {
+    const file = fileInput.files[0];
+    if (!file) { say('Załącz plik z projektem.', 'is-error'); fileInput.focus(); return; }
+    if (file.size > MAX_BYTES) { say('Plik jest większy niż 20 MB.', 'is-error'); return; }
+    if (!/\.(pdf|dwg|dxf|jpe?g|png)$/i.test(file.name)) { say('Załącz plik PDF, DWG, DXF, JPG lub PNG.', 'is-error'); return; }
+    sendKey ||= [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const data = new FormData(uploadForm);
+    data.append('klucz', sendKey);
+    const button = uploadForm.querySelector('[type=submit]');
+    button.disabled = true;
+    say('Wysyłam plik, to może chwilę potrwać…');
+    try {
+      const res = await fetch(`${projectApi}projekt.php`, { method: 'POST', body: data });
+      const out = await res.json();
+      if (res.ok) {
+        uploadForm.reset();
+        sendKey = '';
+        fileLabel.textContent = defaultLabel;
+        say(`Dziękujemy, projekt nr ${Number(out.numer)} jest już u nas.${out.mail ? ' Potwierdzenie wysłaliśmy na podany e-mail.' : ' Odezwiemy się telefonicznie.'}`, 'is-ok');
+      } else {
+        (out.pola || []).forEach((n) => uploadForm.elements[n]?.setAttribute('aria-invalid', 'true'));
+        say(out.blad, 'is-error');
+      }
+    } catch {
+      say('Nie udało się wysłać. Sprawdź połączenie i spróbuj ponownie.', 'is-error');
+    } finally {
+      button.disabled = false;
+    }
+  };
+
   uploadForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    uploadForm.elements.email.removeAttribute('aria-invalid');
     let firstInvalid = null;
     uploadForm.querySelectorAll('[required]').forEach((input) => {
       const invalid = !input.value.trim();
@@ -199,6 +241,7 @@ if (uploadForm) {
       firstInvalid.focus();
       return;
     }
+    if (projectApi) { sendProject(); return; }
     note.textContent = 'Prototyp: formularz jest poprawny, ale wysyłka nie jest jeszcze podpięta.';
     note.classList.add('is-ok');
     setTimeout(() => { note.textContent = defaultNote; note.classList.remove('is-ok'); }, 4000);
