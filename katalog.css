@@ -341,3 +341,6 @@ html:not(.js) .finish { display: none; }
   .item__title { font-size: 30px; }
   .fronts--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Strony wyboru rodzaju: krótki opis pod kartą. */
+.types__desc { margin-top: 12px; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--c-muted); }

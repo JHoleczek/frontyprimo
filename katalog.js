@@ -247,7 +247,8 @@ const fieldHtml = ([key, label, value = '', options]) => `<label class="field"><
   ? `<select class="field__input" data-size="${key}">${options.map((o) => (Array.isArray(o) ? o : [o, o])).map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select>`
   : `<input class="field__input" type="number" min="1" inputmode="numeric" data-size="${key}" value="${value}"${label === 'Wys.' || key === 'l' ? ' placeholder="mm"' : ''}>`}</label>`;
 let refreshDetail = () => {};
-if (fronts.length) {
+// Okno mają tylko fronty gięte. Karta płaskiego wzoru jest zwykłym linkiem do jego strony.
+if (fronts.some((f) => isBent(f.dataset.front))) {
   const detail = document.createElement('dialog');
   detail.className = 'sheet sheet--front';
   detail.setAttribute('aria-labelledby', 'front-title');
@@ -360,11 +361,7 @@ if (fronts.length) {
   };
 
   fronts.forEach((front, i) => {
-    front.querySelector('[data-front-open]').addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // nowa karta: osobna strona wzoru
-      e.preventDefault();
-      show(i);
-    });
+    front.querySelector('[data-front-open]').addEventListener('click', () => show(i));
   });
   // Wymiary wpisuje klient; bez szerokości, wysokości i liczby sztuk front nie trafia na listę.
   const wrong = (input) => input.tagName === 'INPUT' && !(Number(input.value) >= 1);
@@ -521,11 +518,13 @@ document.querySelectorAll('[data-pick]').forEach((p) => {
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !p.contains(e.target)) toggle(false); });
 });
 
-// Link do konkretnego wzoru, np. ryflowane.html#fr05-orzech (Bestsellery): ustawia wykończenie i otwiera okno.
+// Link do konkretnego wzoru: gięty otwiera okno, a dawny adres płaskiego (ryflowane.html#fr05-orzech) przenosi na jego stronę.
 if (fronts.length) {
   const [id, want] = location.hash.slice(1).split('-');
   const front = fronts.find((f) => f.id === id);
-  if (front) {
+  const page = front?.querySelector('a[data-front-open]');
+  if (page) location.replace(page.getAttribute('href') + (want ? `#${want}` : ''));
+  else if (front) {
     if (document.querySelector(`[data-finish="${CSS.escape(want || '')}"]`)) applyFinish(want);
     front.scrollIntoView({ block: 'center' });
     front.querySelector('[data-front-open]').click();

@@ -4,7 +4,7 @@
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { FRONT_TYPES } from './fronts.js?v=20261230zp';
+import { FRONT_TYPES } from './fronts.js?v=20261230zq';
 
 const layer = document.querySelector('[data-hero-3d]');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
