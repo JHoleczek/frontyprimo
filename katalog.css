@@ -305,3 +305,11 @@ html:not(.js) .finish { display: none; }
 @media (min-width: 861px) { .split--rev .split__img { order: 1; } }
 @media (max-width: 860px) { .duo--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; } }
 @media (max-width: 560px) { .visit { flex-direction: column; align-items: flex-start; } }
+
+/* Zgoda na statystyki */
+.consent { position: fixed; left: var(--gutter); bottom: 16px; z-index: 40; width: min(420px, 100% - 2 * var(--gutter)); padding: 20px; background: var(--c-white); border: 1px solid var(--c-ink); font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--c-ink); }
+.consent[hidden] { display: none; }
+.consent__act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.consent__act .btn-line { padding-inline: 8px; }
+.consent__link { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.consent__link:hover { text-decoration: underline; text-underline-offset: 4px; }

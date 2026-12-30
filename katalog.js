@@ -191,6 +191,7 @@ $q('[data-send]').addEventListener('submit', async (e) => {
     const res = await fetch(`${API}wycena.php`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, klucz: sendKey }) });
     const out = await res.json();
     if (res.ok) {
+      window.gtag?.('event', 'zamowienie_wyslane', { pozycje: state.list.length });
       state.list = [];
       save();
       form.reset();

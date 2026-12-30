@@ -210,6 +210,7 @@ if (uploadForm) {
       const res = await fetch(`${projectApi}projekt.php`, { method: 'POST', body: data });
       const out = await res.json();
       if (res.ok) {
+        window.gtag?.('event', 'projekt_wyslany');
         uploadForm.reset();
         sendKey = '';
         fileLabel.textContent = defaultLabel;
