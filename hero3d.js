@@ -3,7 +3,7 @@
 // animacje: rozkładanie przy starcie, obrót przy scrollu, lekkie pochylenie za kursorem.
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
-import { FRONT_TYPES } from './fronts.js?v=20261230zu';
+import { FRONT_TYPES } from './fronts.js?v=20261230zv';
 
 const layer = document.querySelector('[data-hero-3d]');
 // Kolory tła (sRGB): brzeg kadru, poświata za wiatrakiem, chłodniejsze światło z góry po lewej.
@@ -295,23 +295,29 @@ async function init() {
     // Telefon: duży wiatrak za tytułem, wychodzi poza prawą i górną krawędź; tekst odcina ciemny gradient z CSS.
     const narrow = window.matchMedia('(max-width: 860px)').matches;
     let posX = 0.5, posY = 0.28;
-    camera.zoom = aspect < 1.2 ? 0.6 : 1;
+    camera.zoom = 1;
     if (narrow) {
       const heroH = layer.closest('.hero').clientHeight;
       camera.zoom = Math.min(w * 1.3, heroH * 1.15) / (WHEEL_SIZE * h);
       posX = 0.7;
       posY = (heroH * 0.36 - layer.offsetTop) / h;
+    } else if (aspect < 1.35) {
+      // Wysokie okno komputera albo tablet: wiatrak po prawej, obok tytułu, a przy małej szerokości nad nim.
+      const size = w >= 1150 ? w * 0.43 : w * 0.5;
+      camera.zoom = size / (WHEEL_SIZE * h);
+      posX = 0.77;
+      posY = w >= 1150 ? 0.5 : 0.27;
     }
     camera.updateProjectionMatrix();
     // Mniejszy komputer: wiatrak trochę w prawo, żeby nie wchodził na tytuł.
-    if (!narrow && aspect >= 1.2 && w < 1500) camera.setViewOffset(w, h, -Math.min(66, (1500 - w) * 0.3), 0, w, h);
+    if (!narrow && aspect >= 1.35 && w < 1500) camera.setViewOffset(w, h, -Math.min(66, (1500 - w) * 0.3), 0, w, h);
     scene.updateMatrixWorld(true);
     const center = s.pivot.clone().applyMatrix4(cubeWorld).applyMatrix4(blender.matrixWorld);
     key.target.position.copy(s.pivot).applyMatrix4(cubeWorld);
     rim.target.position.copy(key.target.position);
     front.target.position.copy(key.target.position);
     // Na wąskich ekranach przesuwamy kadr tak, żeby wiatrak stał na środku, nad tekstem.
-    if (narrow || aspect < 1.2) {
+    if (narrow || aspect < 1.35) {
       const c = center.clone().project(camera);
       const px = (c.x + 1) / 2 * w;
       const py = (1 - c.y) / 2 * h;
