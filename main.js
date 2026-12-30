@@ -103,6 +103,16 @@ if (works) {
   }, { rootMargin: '600px 0px' }).observe(works);
 }
 
+// Drugie ujęcia na hover: wczytują się przy zbliżeniu do sekcji i tylko na urządzeniach z kursorem, żeby nie obciążać telefonów.
+if (window.matchMedia('(hover: hover)').matches) {
+  const near = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    near.unobserve(e.target);
+    e.target.querySelectorAll('[data-src]').forEach((img) => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+  }), { rootMargin: '400px 0px' });
+  document.querySelectorAll('section:has([data-src])').forEach((s) => near.observe(s));
+}
+
 // Powiększanie realizacji: klik otwiera całe zdjęcie, dalej strzałki, klawisze albo przesunięcie palcem.
 const zoom = document.querySelector('[data-zoom]');
 if (zoom) {
