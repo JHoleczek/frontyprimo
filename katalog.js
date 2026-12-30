@@ -1,11 +1,10 @@
-// Katalog frontów: okno szczegółów i lista do wyceny (wspólna dla wszystkich stron).
+// Katalog frontów: okno szczegółów i koszyk (wspólny dla wszystkich stron).
 
 // Rysunki giętych liczą się z wybranych wymiarów; moduł pobiera się dopiero przy otwarciu takiego wzoru.
 const VER = new URL(document.currentScript.src).search;
 let drawing = null;
-const MAIL = 'biuro.primomeble@gmail.com';
 const STORE_KEY = 'primo-fronty';
-// Adres panelu zamówień. Ma go tylko wersja na hosting z PHP; bez niego lista idzie zwykłym mailem.
+// Adres panelu zamówień. Ma go tylko wersja na hosting z PHP; bez niego koszyk działa jako podgląd i niczego nie wysyła.
 const API = document.querySelector('meta[name="primo-api"]')?.content || '';
 
 const state = { list: [] };
@@ -49,52 +48,57 @@ const finishText = (r) => FINISHES[finishOf(r)] + (finishOf(r) === 'lakier' && r
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// ---------- Lista do wyceny ----------
+// ---------- Koszyk: fronty → dane → numer zamówienia ----------
 const quote = document.createElement('dialog');
 quote.className = 'sheet sheet--quote';
 quote.setAttribute('aria-labelledby', 'quote-title');
 quote.innerHTML = `
-  <div class="sheet__top"><h2 id="quote-title">Lista do wyceny</h2><button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button></div>
-  <div data-rows></div>
-  <div class="quote__end" data-end>
-    ${API ? `<form class="quote__form" data-send novalidate>
-      <p>Podaj dane, a odeślemy wycenę. Nic teraz nie płacisz.</p>
-      ${[['firma', 'Firma*', 'text', 'organization', 150], ['osoba', 'Imię i nazwisko*', 'text', 'name', 100], ['telefon', 'Telefon*', 'tel', 'tel', 40], ['mail', 'E-mail*', 'email', 'email', 190]]
-        .map(([name, label, type, auto, max]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" name="${name}" type="${type}" autocomplete="${auto}" maxlength="${max}" required></label>`).join('')}
-      <label class="field"><span class="field__label">Uwagi, np. kolor NCS</span><textarea class="field__input" name="uwagi" rows="3" maxlength="3000"></textarea></label>
-      <label class="quote__trap" aria-hidden="true">Nie wypełniaj<input name="www" tabindex="-1" autocomplete="off"></label>
-      <button class="btn-solid" type="submit">WYŚLIJ ZAPYTANIE</button>
-    </form>` : '<a class="btn-solid" data-mail>WYŚLIJ MAILEM</a>'}
-    <button class="btn-line" type="button" data-copy>Kopiuj listę</button>
-    <p class="quote__msg" role="status" data-msg></p>
-  </div>`;
+  <div class="sheet__top"><h2 id="quote-title" tabindex="-1"></h2><button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button></div>
+  <div data-cart><div data-rows></div>
+    <div class="quote__end" data-end><p class="quote__msg" role="alert" data-cart-msg></p><button class="btn-solid" type="button" data-next>DALEJ</button></div></div>
+  <form class="quote__form" data-send novalidate hidden>
+    <ul class="quote__sum" data-sum></ul>
+    ${[['firma', 'Firma*', 'text', 'organization', 150], ['osoba', 'Imię i nazwisko*', 'text', 'name', 100], ['telefon', 'Telefon*', 'tel', 'tel', 40], ['mail', 'E-mail*', 'email', 'email', 190]]
+      .map(([name, label, type, auto, max]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" name="${name}" type="${type}" autocomplete="${auto}" maxlength="${max}" required></label>`).join('')}
+    <label class="field"><span class="field__label">Uwagi, np. kolor NCS</span><textarea class="field__input" name="uwagi" rows="3" maxlength="3000"></textarea></label>
+    <label class="quote__trap" aria-hidden="true">Nie wypełniaj<input name="www" tabindex="-1" autocomplete="off"></label>
+    <p class="quote__note">${API ? 'Nic teraz nie płacisz. Zadzwonimy, żeby potwierdzić szczegóły i cenę.' : 'To wersja podglądowa: zamówienie nie zostanie wysłane.'}</p>
+    <p class="quote__msg" role="alert" data-msg></p>
+    <div class="quote__act"><button class="btn-solid" type="submit">ZŁÓŻ ZAMÓWIENIE</button><button class="btn-line" type="button" data-back>Wróć</button></div>
+  </form>
+  <div data-done hidden></div>`;
 document.body.append(quote);
 const $q = (s) => quote.querySelector(s);
 
 const size = (r) => isBent(r.code) ? `wys. ${r.h || '?'} mm` : (r.w || r.h ? `${r.w || '?'} × ${r.h || '?'} mm` : 'wymiar do ustalenia');
-const listText = () => state.list
-  .map((r) => `${isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code}${r.desc ? ` (${r.desc})` : ''}, ${finishText(r)}, ${size(r)}, ${r.q || '?'} szt.`).join('\n');
-
-function updateLinks() {
-  if (!API) $q('[data-mail]').href = `mailto:${MAIL}?subject=${encodeURIComponent('Zapytanie o wycenę frontów')}&body=${
-    encodeURIComponent(`Dzień dobry,\r\nproszę o wycenę frontów:\r\n\r\n${listText().replace(/\n/g, '\r\n')}\r\n`)}`;
+function updateCount() {
   document.querySelectorAll('[data-quote-count]').forEach((el) => {
     el.hidden = !state.list.length;
     el.textContent = state.list.length;
   });
-  // Znacznik na karcie wzoru, który jest już na liście.
+  // Znacznik na karcie wzoru, który jest już w koszyku.
   document.querySelectorAll('[data-front]').forEach((front) => {
     const rows = state.list.filter((r) => r.code === front.dataset.front);
     const pieces = rows.reduce((sum, r) => sum + (Number(r.q) || 0), 0);
     const tag = front.querySelector('[data-front-tag]');
     tag.hidden = !rows.length;
-    tag.textContent = pieces ? `✓ Na liście: ${pieces} szt.` : '✓ Na liście';
+    tag.textContent = pieces ? `✓ W koszyku: ${pieces} szt.` : '✓ W koszyku';
   });
 }
 
-function renderQuote() {
-  $q('[data-end]').hidden = !state.list.length;
+const TITLES = { cart: 'Koszyk', send: 'Twoje dane', done: 'Dziękujemy' };
+function step(name, focus) {
+  ['cart', 'send', 'done'].forEach((k) => { $q(`[data-${k}]`).hidden = k !== name; });
+  $q('#quote-title').textContent = TITLES[name];
   $q('[data-msg]').textContent = '';
+  $q('[data-cart-msg]').textContent = '';
+  quote.scrollTop = 0;
+  if (focus) $q('#quote-title').focus();
+}
+
+function renderQuote() {
+  step('cart');
+  $q('[data-end]').hidden = !state.list.length;
   $q('[data-rows]').innerHTML = state.list.length
     ? state.list.map((r, i) => `
       <div class="quote__row">
@@ -105,8 +109,8 @@ function renderQuote() {
           .map(([key, label]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-i="${i}" data-key="${key}" value="${Number(r[key]) || ''}"></label>`).join('')}${finishOf(r) === 'lakier'
           ? `<label class="field"><span class="field__label">RAL</span><input class="field__input" type="text" maxlength="13" placeholder="np. 7016" autocomplete="off" data-i="${i}" data-key="ral" value="${escapeHtml(r.ral || '')}"></label>` : ''}</div>
       </div>`).join('')
-    : '<p class="quote__empty">Lista jest pusta. Otwórz wzór i kliknij „Dodaj do wyceny”.</p>';
-  updateLinks();
+    : '<p class="quote__empty">Koszyk jest pusty. Otwórz wzór i kliknij „Dodaj do koszyka”.</p>';
+  updateCount();
 }
 
 function addToQuote(row, button) {
@@ -115,7 +119,7 @@ function addToQuote(row, button) {
   renderQuote();
   button.textContent = 'Dodano ✓';
   clearTimeout(button.resetTimer);
-  button.resetTimer = setTimeout(() => { button.textContent = 'Dodaj do wyceny'; }, 1600);
+  button.resetTimer = setTimeout(() => { button.textContent = 'Dodaj do koszyka'; }, 1600);
 }
 
 quote.addEventListener('input', (e) => {
@@ -124,27 +128,39 @@ quote.addEventListener('input', (e) => {
   state.list[i][key] = e.target.value;
   e.target.removeAttribute('aria-invalid');
   save();
-  updateLinks();
+  updateCount();
 });
-quote.addEventListener('click', async (e) => {
+quote.addEventListener('click', (e) => {
   const remove = e.target.closest('[data-remove]');
   if (remove) {
     state.list.splice(Number(remove.dataset.remove), 1);
     save();
     renderQuote();
-  } else if (e.target.closest('[data-copy]')) {
-    try {
-      await navigator.clipboard.writeText(listText());
-      $q('[data-msg]').textContent = 'Skopiowano listę.';
-    } catch {
-      $q('[data-msg]').textContent = 'Nie udało się skopiować. Wyślij listę mailem.';
+  } else if (e.target.closest('[data-back]')) {
+    renderQuote();
+    $q('#quote-title').focus();
+  } else if (e.target.closest('[data-next]')) {
+    // Pierwsze złe pole zatrzymuje w koszyku.
+    const bad = [...quote.querySelectorAll('[data-key]')].filter((el) => {
+      const max = el.dataset.key === 'q' ? 9999 : 3200;
+      const wrong = el.dataset.key === 'ral' ? ralOf(el.value) === null : !(Number.isInteger(Number(el.value)) && el.value >= 1 && el.value <= max);
+      el.toggleAttribute('aria-invalid', false);
+      if (wrong) el.setAttribute('aria-invalid', 'true');
+      return wrong;
+    });
+    if (bad.length) {
+      $q('[data-cart-msg]').textContent = bad[0].dataset.key === 'ral' ? RAL_ERR : 'Sprawdź zaznaczone pola. Wymiary mogą mieć najwyżej 3200 mm.';
+      bad[0].focus();
+      return;
     }
+    $q('[data-sum]').innerHTML = state.list.map((r) => `<li><b>${nameOf(r)}</b><span>${escapeHtml(`${finishText(r)}, ${size(r)}, ${r.q} szt.`)}</span></li>`).join('');
+    step('send', true);
   }
 });
-// Wysyłka do panelu zamówień. Klucz pilnuje, żeby powtórzone wysłanie tej samej listy nie założyło drugiego zapytania.
+// Wysyłka do panelu zamówień. Klucz pilnuje, żeby powtórzone wysłanie tego samego koszyka nie założyło drugiego zamówienia.
 let sendKey = null;
 let sentJson = '';
-$q('[data-send]')?.addEventListener('submit', async (e) => {
+$q('[data-send]').addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.currentTarget;
   const msg = $q('[data-msg]');
@@ -156,12 +172,9 @@ $q('[data-send]')?.addEventListener('submit', async (e) => {
   const bad = [...form.elements].filter((el) => el.name && !el.checkValidity()).map((el) => el.name);
   mark(bad);
   if (bad.length) { msg.textContent = 'Uzupełnij zaznaczone pola.'; return; }
-  const badRal = state.list.findIndex((r) => finishOf(r) === 'lakier' && ralOf(r.ral) === null);
-  if (badRal >= 0) {
-    const input = quote.querySelector(`[data-key="ral"][data-i="${badRal}"]`);
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
-    msg.textContent = RAL_ERR;
+  if (!API) {
+    $q('[data-done]').innerHTML = '<p class="quote__empty">Tak zobaczy to klient po złożeniu zamówienia. W wersji podglądowej nic nie zostało wysłane, a koszyk zostaje bez zmian.</p>';
+    step('done', true);
     return;
   }
   const data = {
@@ -181,7 +194,8 @@ $q('[data-send]')?.addEventListener('submit', async (e) => {
       save();
       form.reset();
       renderQuote();
-      $q('[data-rows]').innerHTML = `<p class="quote__empty">Dziękujemy, zapytanie nr ${Number(out.numer)} jest już u nas.${out.mail ? ' Potwierdzenie wysłaliśmy na podany e-mail.' : ''}</p>`;
+$q('[data-done]').innerHTML = `<p class="quote__empty">Zamówienie nr <b>${Number(out.numer)}</b> jest już u nas. Zadzwonimy, żeby potwierdzić szczegóły i cenę.${out.mail ? ' Potwierdzenie wysłaliśmy na podany e-mail.' : ''}</p>`;
+      step('done', true);
     } else {
       if (out.pola) mark(out.pola);
       msg.textContent = out.blad;
@@ -243,7 +257,7 @@ if (fronts.length) {
       <p class="detail__err" role="alert" data-err></p>
       ${finishSwitch ? finishSwitch.outerHTML : ''}
       <div class="detail__size" data-sizes></div>
-      <div class="detail__act"><button class="btn-solid" type="button" data-add>Dodaj do wyceny</button>
+      <div class="detail__act"><button class="btn-solid" type="button" data-add>Dodaj do koszyka</button>
         <button class="btn-line" type="button" data-step="-1" aria-label="Poprzedni wzór">←</button><button class="btn-line" type="button" data-step="1" aria-label="Następny wzór">→</button></div>
     </div>
     <button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button>`;
@@ -337,7 +351,7 @@ if (fronts.length) {
     setThumbs(code);
     setShot(code, detail.open ? currentShot : firstShot(code));
     $d('[data-err]').textContent = '';
-    $d('[data-add]').textContent = 'Dodaj do wyceny';
+    $d('[data-add]').textContent = 'Dodaj do koszyka';
     if (!detail.open) detail.showModal();
     detail.scrollTop = 0;
   };

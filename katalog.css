@@ -1,4 +1,4 @@
-/* Podstrony (katalog płaski, gięte, lakiernia, o nas, kontakt) i lista do wyceny. Tokeny są w style.css. */
+/* Podstrony (katalog płaski, gięte, lakiernia, o nas, kontakt) i koszyk. Tokeny są w style.css. */
 
 [hidden] { display: none !important; }
 h3, dl, dd { margin: 0; }
@@ -121,7 +121,7 @@ html:not(.js) .finish { display: none; }
 .cta__inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 48px; }
 .cta .section__lead { margin-top: 8px; }
 
-/* ---------- Okna: szczegóły wzoru i lista do wyceny ---------- */
+/* ---------- Okna: szczegóły wzoru i koszyk ---------- */
 .sheet { padding: 0; border: 0; background: var(--c-white); color: var(--c-ink); font-family: var(--font-sans); overflow: auto; overscroll-behavior: contain; }
 .sheet::backdrop { background: rgba(18, 18, 18, .6); }
 .sheet__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -170,13 +170,23 @@ html:not(.js) .finish { display: none; }
 .quote__fields--4 .field__input { padding-inline: 8px; }
 .quote__fields [aria-invalid] { outline: 2px solid #b3261e; outline-offset: -2px; }
 .quote__empty { margin-top: 24px; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--c-muted); }
-.quote__end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-.quote__end .btn-solid { padding-inline: 28px; }
-.quote__form { display: grid; gap: 14px; width: 100%; font-size: 16px; font-weight: 400; line-height: 1.5; }
+.quote__end { margin-top: 24px; }
+.quote__end .btn-solid { width: 100%; }
+.quote__end .quote__msg:not(:empty) { margin-bottom: 12px; }
+.quote__sum { font-size: 16px; font-weight: 400; line-height: 1.5; border-bottom: 1px solid #d9d9d9; }
+.quote__sum li { display: grid; padding-bottom: 12px; }
+.quote__sum b { font-weight: 500; }
+.quote__sum span, .quote__note { color: var(--c-muted); }
+.quote__act { display: flex; gap: 8px; }
+.quote__act .btn-solid { flex: 1; }
+.quote__form:not([hidden]) { display: grid; gap: 14px; margin-top: 20px; font-size: 16px; font-weight: 400; line-height: 1.5; }
 .quote__form .field__label { font-size: 16px; }
 .quote__form textarea { height: auto; padding: 12px; resize: vertical; }
 .quote__trap { position: absolute; left: -9999px; }
-.quote__msg { width: 100%; font-size: 16px; font-weight: 400; color: var(--c-muted); }
+.quote__form [aria-invalid] { outline: 2px solid #b3261e; outline-offset: -2px; }
+.quote__msg { font-size: 16px; font-weight: 400; line-height: 1.5; color: #b3261e; }
+.quote__msg:empty { display: none; }
+#quote-title { outline: none; }
 
 @media (max-width: 860px) {
   .page-head { min-height: 400px; }
