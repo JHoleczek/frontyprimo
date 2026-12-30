@@ -127,7 +127,7 @@ renderQuote();
 const fronts = [...document.querySelectorAll('[data-front]')];
 const sheets = [quote];
 const SHOTS = [['detal', 'Z bliska'], ['przod', 'Na wprost'], ['kat', 'Pod kątem'], ['przekroj', 'Przekrój'], ['rysunek', 'Rysunek techniczny']];
-const shotsOf = (code) => SHOTS.filter(([s]) => !isBent(code) || s === 'detal' || s === 'przod');
+const shotsOf = (code) => SHOTS.filter(([s]) => !isBent(code) || s === 'detal' || s === 'przod' || (s === 'rysunek' && code !== 'SZT'));
 const firstShot = (code) => (isBent(code) ? 'przod' : 'detal');
 // Okno wzoru: osobne kwadratowe zdjęcia 1600 x 1600.
 const bigPhoto = (code, shot) => shot === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
@@ -181,6 +181,7 @@ if (fronts.length) {
     currentShot = shot;
     $d('[data-img]').src = bigPhoto(code, shot);
     $d('.detail__big').classList.toggle('is-drawing', shot === 'rysunek');
+    $d('.detail__big').classList.toggle('is-bent', isBent(code));
     $d('[data-pdf]').hidden = shot !== 'rysunek';
     if (shot === 'rysunek') $d('[data-pdf]').href = `assets/rysunki/${code}.pdf`;
     $d('[data-img]').alt = `Front ${code}: ${SHOTS.find(([s]) => s === shot)[1].toLowerCase()}`;

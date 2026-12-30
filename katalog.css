@@ -129,13 +129,14 @@ html:not(.js) .finish { display: none; }
 .sheet__close { flex: none; width: 44px; height: 44px; margin: -4px -12px 0 0; border: 0; background: none; color: inherit; font: 400 24px/1 var(--font-sans); cursor: pointer; }
 
 /* Zdjęcie 1:1, pod nim rząd czterech kwadratowych miniatur o tej samej łącznej szerokości. */
-.sheet--front { --n: 5; --thumb: min(calc((var(--pic) - 8px * (var(--n) - 1)) / var(--n)), 180px); --pic: min((100dvh - 50px) / 1.25, 100vw - 404px, 760px); width: max-content; max-width: calc(100% - 48px); max-height: calc(100dvh - 32px); border-radius: 2px; overflow-x: hidden; }
+.sheet--front { --n: 5; --thumb: min(calc((var(--pic) - 32px) / 5), 180px); --pic: min((100dvh - 50px) / 1.25, 100vw - 404px, 760px); width: max-content; max-width: calc(100% - 48px); max-height: calc(100dvh - 32px); border-radius: 2px; overflow-x: hidden; }
 .sheet--front[open] { display: grid; grid-template-columns: auto 340px; }
 .detail__pic { display: grid; align-content: start; gap: 8px; }
 .detail__big { position: relative; width: var(--pic); height: var(--pic); }
 .detail__big > img { display: block; width: 100%; height: 100%; object-fit: cover; background: #d6d6d6; }
 .detail__big.is-drawing > img { object-fit: contain; background: var(--c-white); }
 .detail__pdf { position: absolute; right: 3%; top: 50%; padding: 7px 14px; background: var(--c-ink); color: var(--c-white); font-size: 16px; font-weight: 400; }
+.detail__big.is-bent .detail__pdf { top: auto; bottom: 2%; }
 .detail__thumbs { display: grid; grid-template-columns: repeat(var(--n), var(--thumb)); gap: 8px; }
 .detail__thumbs button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
 .detail__thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #d6d6d6; }
