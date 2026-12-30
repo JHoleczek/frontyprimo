@@ -76,8 +76,6 @@ html { scroll-padding-top: calc(var(--nav-h) + 16px); }
   .pick__menu button:hover .line { background-size: 100% 1px; }
 }
 html:not(.js) .pick { display: none; }
-.detail__txt .pick { align-self: flex-start; margin-top: 12px; }
-.detail__txt .pick__menu { right: auto; left: 0; }
 
 /* Wybór z kilku opcji w tekście (sztukateria) */
 .finish { display: inline-flex; flex-wrap: wrap; gap: 4px 24px; }
@@ -121,43 +119,27 @@ html:not(.js) .finish { display: none; }
 .cta__inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 48px; }
 .cta .section__lead { margin-top: 8px; }
 
-/* ---------- Okna: szczegóły wzoru i koszyk ---------- */
+/* ---------- Koszyk i strona wzoru ---------- */
 .sheet { padding: 0; border: 0; background: var(--c-white); color: var(--c-ink); font-family: var(--font-sans); overflow: auto; overscroll-behavior: contain; }
 .sheet::backdrop { background: rgba(18, 18, 18, .6); }
 .sheet__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .sheet h2 { font-size: 24px; font-weight: 500; line-height: 1.2; }
 .sheet__close { flex: none; width: 44px; height: 44px; margin: -4px -12px 0 0; border: 0; background: none; color: inherit; font: 400 24px/1 var(--font-sans); cursor: pointer; }
 
-/* Zdjęcie 1:1, pod nim rząd czterech kwadratowych miniatur o tej samej łącznej szerokości. */
-.sheet--front { --n: 5; --thumb: min(calc((var(--pic) - 32px) / 5), 180px); --pic: min((100dvh - 50px) / 1.25, 100vw - 404px, 760px); width: max-content; max-width: calc(100% - 48px); max-height: calc(100dvh - 32px); border-radius: 2px; overflow-x: hidden; }
-.sheet--front[open] { display: grid; grid-template-columns: auto 340px; }
-.detail__pic { display: grid; align-content: start; gap: 8px; }
-.detail__big { position: relative; width: var(--pic); height: var(--pic); }
-.detail__big > img { display: block; width: 100%; height: 100%; object-fit: cover; background: #d6d6d6; }
-.detail__big.is-drawing > img { object-fit: contain; background: var(--c-white); }
-.detail__noimg { position: absolute; inset: 40% 10% auto; font-size: 16px; font-weight: 400; text-align: center; }
-.detail__pdf { position: absolute; right: 3%; top: 50%; padding: 7px 14px; background: var(--c-ink); color: var(--c-white); font-size: 16px; font-weight: 400; }
-.detail__big.is-bent .detail__pdf { top: auto; bottom: 2%; }
-.detail__thumbs { display: grid; grid-template-columns: repeat(var(--n), var(--thumb)); gap: 8px; }
+.detail__thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .detail__thumbs button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; }
 .detail__thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #d6d6d6; }
 .detail__thumbs button::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0 var(--c-ink); transition: box-shadow var(--t-hover) var(--ease); }
 .detail__thumbs button:hover::after { box-shadow: inset 0 0 0 1px var(--c-ink); }
 .detail__thumbs button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2px var(--c-ink); }
-.sheet--front > .sheet__close { position: absolute; top: 0; right: 0; width: 56px; height: 56px; margin: 0; }
-.detail__txt { display: flex; flex-direction: column; padding: 56px 32px 32px; font-size: 16px; font-weight: 400; line-height: 1.5; }
-.detail__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
-.detail__head h2 { outline: none; }
 .detail__size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
 .detail__size .field__input { padding: 10px 12px; font-size: 16px; }
 .detail__size--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
 .detail__size [aria-invalid] { outline: 2px solid #b3261e; outline-offset: -2px; }
-.detail__size [hidden], .detail__line:empty { display: none; }
-/* Komunikat zastępuje linię z opisem, więc okno się nie wydłuża. */
+.detail__size [hidden] { display: none; }
 .detail__err { color: #b3261e; }
-.detail__err:empty, .detail__line:has(+ .detail__err:not(:empty)) { display: none; }
-.detail__act { display: flex; gap: 8px; margin-top: 28px; }
-.detail__act .btn-solid { flex: 1; padding-inline: 12px; white-space: nowrap; }
+.detail__err:empty { display: none; }
+
 
 .sheet--quote { width: min(480px, 100%); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 28px 32px; }
 .quote__row { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 14px 16px; align-items: start; padding-block: 20px; border-bottom: 1px solid #d9d9d9; }
@@ -202,20 +184,10 @@ html:not(.js) .finish { display: none; }
   .toolbar__inner { flex-wrap: wrap; }
   .toolbar .pick { margin-bottom: 6px; }
   .toolbar .pick__menu { right: auto; left: 0; }
-  /* Telefon: okno na cały ekran, wszystko widoczne bez przewijania; zdjęcie bierze miejsce, które zostaje. */
-  .sheet--front { --thumb: min(60px, (100vw - 32px - 8px * (var(--n) - 1)) / var(--n)); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
-  .sheet--front[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 100vw) auto 1fr; }
-  .detail__pic { display: contents; }
-  .detail__big { width: 100%; height: 100%; min-height: 0; }
-  .detail__thumbs { padding: 8px 16px 0; }
-  .detail__txt { padding: 14px 16px 16px; }
-  .detail__txt .pick { margin-top: 2px; }
   .detail__size { margin-top: 12px; }
   .detail__size--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .detail__size--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .detail__size--4 .field__input { padding-inline: 8px; }
-  .detail__act { margin-top: auto; padding-top: 14px; }
-  .sheet--front > .sheet__close { width: 48px; height: 48px; background: var(--c-white); }
 }
 @media (max-width: 560px) {
   .page-head { padding-bottom: 32px; }
@@ -223,8 +195,6 @@ html:not(.js) .finish { display: none; }
   .front__tag { top: 8px; left: 8px; padding: 4px 8px; }
   .cta__inner { flex-direction: column; align-items: flex-start; }
   .sheet--quote { padding: 20px; }
-  .detail__act .btn-solid { flex: 1; padding-inline: 12px; }
-  .detail__act .btn-line { padding-inline: 16px; }
 }
 
 /* Fronty gięte: ten sam układ kart co płaskie, tylko zdjęcia są kwadratowe. */
@@ -323,7 +293,11 @@ html:not(.js) .finish { display: none; }
 .item__pic { display: grid; gap: 8px; }
 .item__big img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #d6d6d6; }
 .item__big.is-drawing img { object-fit: contain; background: var(--c-white); }
-.item .item__thumbs { grid-template-columns: repeat(5, minmax(0, 1fr)); justify-content: stretch; width: 100%; margin: 0; padding: 0; }
+.item__big { position: relative; }
+.item__noimg { position: absolute; inset: 45% 10% auto; font-size: 16px; font-weight: 400; text-align: center; }
+.item__pdf { border: 0; padding: 0 0 2px; font: inherit; cursor: pointer; }
+.item__pdf:disabled { opacity: .4; cursor: default; }
+.item select.field__input { width: 100%; }
 .item__txt { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; font-size: 16px; font-weight: 400; line-height: 1.5; }
 .item__title { font-size: 40px; font-weight: 500; line-height: 1.1; }
 .item__lead { color: var(--c-muted); }

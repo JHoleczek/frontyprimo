@@ -1,6 +1,6 @@
-// Katalog frontów: okno szczegółów i koszyk (wspólny dla wszystkich stron).
+// Katalog frontów: listy, strona wzoru i koszyk (wspólny dla wszystkich stron).
 
-// Rysunki giętych liczą się z wybranych wymiarów; moduł pobiera się dopiero przy otwarciu takiego wzoru.
+// Rysunki giętych liczą się z wybranych wymiarów; moduł pobiera się tylko na stronie giętego wzoru.
 const VER = new URL(document.currentScript.src).search;
 let drawing = null;
 const STORE_KEY = 'primo-fronty';
@@ -215,224 +215,17 @@ document.querySelectorAll('[data-quote-open]').forEach((b) => b.addEventListener
 }));
 renderQuote();
 
-// ---------- Okno szczegółów ----------
+// ---------- Lista wzorów i strona wzoru ----------
 const fronts = [...document.querySelectorAll('[data-front]')];
-const sheets = [quote];
-const SHOTS = [['detal', 'Z bliska'], ['przod', 'Na wprost'], ['kat', 'Pod kątem'], ['przekroj', 'Przekrój'], ['rysunek', 'Rysunek techniczny']];
 const BLANK = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221%22 height=%221%22/%3E';
-const shotsOf = (code) => SHOTS.filter(([s]) => !isBent(code) || s === 'detal' || s === 'przod' || (s === 'rysunek' && code !== 'SZT'));
-const firstShot = (code) => (isBent(code) ? 'przod' : 'detal');
-// Okno wzoru: osobne kwadratowe zdjęcia 1600 x 1600.
-const bigPhoto = (code, shot) => shot === 'rysunek' && !isBent(code) ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
-const thumb = (code, shot) => shot === 'rysunek' && !isBent(code) ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
-// Pola w oknie: płaskie mają szerokość i wysokość, gięte parametry łuku z katalogu.
-const range = (a, b, step) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step);
 const mm = (v) => String(v).padStart(3, '0');
-const HEIGHT = ['h', 'Wys.'];
-const PIECES = ['q', 'Sztuk', 1];
-const FIELDS = {
-  flat: [['w', 'Szer. [mm]'], ['h', 'Wys. [mm]'], PIECES],
-  FGN: [['r', 'Promień', 300, range(50, 600, 50)], ['n', 'Końce', 'N0', [['N0', 'N0: bez przedłużenia'], ['N1', 'N1: jednostronne'], ['N2', 'N2: obustronne']]], HEIGHT, PIECES],
-  FGP: [['r', 'Promień', 300, range(50, 600, 50)], ['l', 'Dług. L', 700], HEIGHT, PIECES],
-  FGO: [['sw', 'Szer. W', 600, [600, 700, 800]], ['z', 'Boki Z', 0, [[0, 'brak'], ...range(110, 200, 10)]], HEIGHT, PIECES],
-  EGL: [['r', 'Promień', 300, range(200, 400, 50)], HEIGHT, PIECES],
-};
 const BENT_CODE = {
   FGN: (v) => `FGN-${v.n}-R${mm(v.r)}`,
   FGP: (v) => `FGP-R${mm(v.r)}-L${v.l || '?'}`,
   FGO: (v) => (Number(v.z) ? `FGOP-R100-W${v.sw}-Z${v.z}` : `FGO-R100-W${v.sw}`),
   EGL: (v) => `EGL-R${mm(v.r)}`,
 };
-const fieldHtml = ([key, label, value = '', options]) => `<label class="field"><span class="field__label">${label}</span>${options
-  ? `<select class="field__input" data-size="${key}">${options.map((o) => (Array.isArray(o) ? o : [o, o])).map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select>`
-  : `<input class="field__input" type="number" min="1" inputmode="numeric" data-size="${key}" value="${value}"${label === 'Wys.' || key === 'l' ? ' placeholder="mm"' : ''}>`}</label>`;
 let refreshDetail = () => {};
-// Okno mają tylko fronty gięte. Karta płaskiego wzoru jest zwykłym linkiem do jego strony.
-if (fronts.some((f) => isBent(f.dataset.front))) {
-  const detail = document.createElement('dialog');
-  detail.className = 'sheet sheet--front';
-  detail.setAttribute('aria-labelledby', 'front-title');
-  detail.innerHTML = `
-    <div class="detail__pic"><div class="detail__big"><img data-img alt="" width="1600" height="1600"><p class="detail__noimg" role="status" data-noimg></p><a class="detail__pdf" href="#" data-pdf hidden download>Pobierz PDF</a></div>
-      <div class="detail__thumbs" role="group" aria-label="Zdjęcia">${SHOTS.map(([shot, label]) => `<button type="button" data-shot="${shot}" aria-label="${label}"><img alt=""></button>`).join('')}</div></div>
-    <div class="detail__txt">
-      <div class="detail__head"><h2 id="front-title" tabindex="-1" autofocus></h2><p class="product__price" data-price></p></div>
-      <p class="detail__line" data-desc></p>
-      <p class="detail__err" role="alert" data-err></p>
-      ${finishSwitch ? finishSwitch.outerHTML : ''}
-      <div class="detail__size" data-sizes></div>
-      <div class="detail__act"><button class="btn-solid" type="button" data-add>Dodaj do koszyka</button>
-        <button class="btn-line" type="button" data-step="-1" aria-label="Poprzedni wzór">←</button><button class="btn-line" type="button" data-step="1" aria-label="Następny wzór">→</button></div>
-    </div>
-    <button class="sheet__close" type="button" data-close aria-label="Zamknij">×</button>`;
-  document.body.append(detail);
-  sheets.push(detail);
-  const $d = (s) => detail.querySelector(s);
-  let current = 0;
-  let currentShot = 'detal';
-  // Rysunek giętego: miniatura i duży obraz zawsze dla wymiarów z pól. Błędny wymiar ukrywa rysunek, zamiast pokazać stary.
-  const bentArgs = () => {
-    const v = values();
-    return [kind, fronts[current].dataset.front.split('-')[1], v, BENT_CODE[kind](v)];
-  };
-  const drawBent = async () => {
-    if (kind === 'flat' || !isBent(fronts[current].dataset.front)) return;
-    try { drawing ||= await import(`./rysunek.js${VER}`); } catch { return; }
-    if (kind === 'flat') return;
-    const args = bentArgs();
-    const err = kind === 'FGP' && outOfRange({ ...args[2], h: 0 });
-    const src = err ? '' : drawing.adresSvg(drawing.rysunek(...args));
-    const big = currentShot === 'rysunek';
-    $d('[data-shot="rysunek"]').firstElementChild.src = src || BLANK;
-    if (!big) return;
-    $d('[data-img]').src = src || BLANK;
-    $d('[data-img]').alt = err ? err[1] : `Rysunek techniczny ${args[3]} ${args[1]}`;
-    $d('[data-pdf]').hidden = Boolean(err);
-    $d('[data-noimg]').textContent = err ? err[1] : '';
-  };
-  const setShot = (code, shot) => {
-    currentShot = shot;
-    $d('[data-noimg]').textContent = '';
-    const live = shot === 'rysunek' && isBent(code);
-    $d('[data-img]').src = live ? BLANK : bigPhoto(code, shot);
-    $d('.detail__big').classList.toggle('is-drawing', shot === 'rysunek');
-    $d('.detail__big').classList.toggle('is-bent', isBent(code));
-    $d('[data-pdf]').hidden = shot !== 'rysunek';
-    if (shot === 'rysunek' && !live) $d('[data-pdf]').href = `assets/rysunki/${code}.pdf`;
-    $d('[data-img]').alt = `Front ${code}: ${SHOTS.find(([s]) => s === shot)[1].toLowerCase()}`;
-    detail.querySelectorAll('[data-shot]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shot === shot)));
-    if (live) drawBent();
-  };
-
-  const setThumbs = (code) => {
-    const shots = shotsOf(code).map(([s]) => s);
-    detail.style.setProperty('--n', shots.length);
-    detail.querySelectorAll('[data-shot]').forEach((b) => {
-      b.hidden = !shots.includes(b.dataset.shot);
-      if (!b.hidden && !(isBent(code) && b.dataset.shot === 'rysunek')) b.firstElementChild.src = thumb(code, b.dataset.shot);
-    });
-    drawBent();
-  };
-  // Pola zależą od typu frontu; przy przechodzeniu strzałkami w obrębie typu wpisane wymiary zostają.
-  let kind = '';
-  const values = () => Object.fromEntries([...detail.querySelectorAll('[data-size]')].map((input) => [input.dataset.size, input.value]));
-  const setTitle = () => { $d('#front-title').textContent = kind === 'flat' ? fronts[current].dataset.front : BENT_CODE[kind](values()); };
-  // Pole RAL jest tylko przy lakierze; numer zostaje przy przechodzeniu między wzorami.
-  let ral = '';
-  const setRal = () => {
-    const on = finish === 'lakier';
-    const n = FIELDS[kind].length + (on ? 1 : 0);
-    $d('[data-ral-field]').hidden = !on;
-    $d('[data-sizes]').classList.toggle('detail__size--4', n >= 4);
-    $d('[data-sizes]').classList.toggle('detail__size--5', n === 5);
-  };
-  const setKind = (next) => {
-    if (next === kind) return;
-    kind = next;
-    $d('[data-sizes]').innerHTML = FIELDS[kind].map(fieldHtml).join('')
-      + `<label class="field" data-ral-field><span class="field__label">RAL</span><input class="field__input" type="text" maxlength="13" placeholder="np. 7016" autocomplete="off" data-ral value="${escapeHtml(ral)}"></label>`;
-    setRal();
-  };
-  refreshDetail = () => {
-    if (!detail.open) return;
-    setRal();
-    const code = fronts[current].dataset.front;
-    setThumbs(code);
-    setShot(code, currentShot);
-  };
-
-  // Tylko krótka nazwa z karty (np. „Wałek 19”); wymiary frezu są na rysunku technicznym.
-  const shortName = (front) => (isBent(front.dataset.front) ? front.dataset.opis : front.querySelector('.front__desc')?.textContent.trim() || '');
-  const show = (i) => {
-    current = (i + fronts.length) % fronts.length;
-    const front = fronts[current];
-    const code = front.dataset.front;
-    setKind(front.dataset.kind || 'flat');
-    setRal();
-    setTitle();
-    $d('[data-desc]').textContent = isBent(code) && !code.endsWith('FG') ? `${code.split('-')[1]} ${front.dataset.opis}` : shortName(front);
-    $d('[data-price]').innerHTML = front.querySelector('.product__price').innerHTML;
-    setThumbs(code);
-    setShot(code, detail.open ? currentShot : firstShot(code));
-    $d('[data-err]').textContent = '';
-    $d('[data-add]').textContent = 'Dodaj do koszyka';
-    if (!detail.open) detail.showModal();
-    detail.scrollTop = 0;
-  };
-
-  fronts.forEach((front, i) => {
-    front.querySelector('[data-front-open]').addEventListener('click', () => show(i));
-  });
-  // Wymiary wpisuje klient; bez szerokości, wysokości i liczby sztuk front nie trafia na listę.
-  const wrong = (input) => input.tagName === 'INPUT' && !(Number(input.value) >= 1);
-  $d('[data-sizes]').addEventListener('input', (e) => {
-    const isRal = 'ral' in e.target.dataset;
-    if (isRal) ral = e.target.value;
-    if (isRal || !wrong(e.target)) e.target.removeAttribute('aria-invalid');
-    if (!detail.querySelector('[aria-invalid]')) $d('[data-err]').textContent = '';
-    if (isRal) return;
-    setTitle();
-    drawBent();
-  });
-  $d('[data-pdf]').addEventListener('click', async (e) => {
-    if (!isBent(fronts[current].dataset.front)) return;
-    e.preventDefault();
-    const link = e.currentTarget;
-    if (link.dataset.busy) return;
-    link.dataset.busy = '1';
-    link.textContent = 'Przygotowuję…';
-    try {
-      const args = bentArgs();
-      const url = URL.createObjectURL(await drawing.pdf(...args));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${args[3]}-${args[1]}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      link.textContent = 'Pobierz PDF';
-    } catch {
-      link.textContent = 'Nie udało się, spróbuj ponownie';
-    }
-    delete link.dataset.busy;
-  });
-  // Zakresy z katalogu giętych: wysokość do 3200 mm, L od R+50 do 700 mm.
-  const outOfRange = (v) => {
-    if (kind === 'flat') return null;
-    if (Number(v.h) > 3200) return ['h', 'Wysokość może mieć najwyżej 3200 mm.'];
-    if (kind === 'FGP' && (Number(v.l) < Number(v.r) + 50 || Number(v.l) > 700)) return ['l', `Długość L: od ${Number(v.r) + 50} do 700 mm.`];
-    return null;
-  };
-  $d('[data-add]').addEventListener('click', (e) => {
-    const sizes = [...detail.querySelectorAll('[data-size]')];
-    const bad = sizes.filter(wrong);
-    sizes.forEach((input) => (wrong(input) ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid')));
-    const v = values();
-    const range = bad.length ? null : outOfRange(v);
-    if (range) bad.push($d(`[data-size="${range[0]}"]`));
-    $d('[data-err]').textContent = range ? range[1] : bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
-    if (bad.length) { bad[0].setAttribute('aria-invalid', 'true'); bad[0].focus(); return; }
-    const color = finish === 'lakier' ? ralOf(ral) : '';
-    if (color === null) {
-      $d('[data-ral]').setAttribute('aria-invalid', 'true');
-      $d('[data-err]').textContent = RAL_ERR;
-      $d('[data-ral]').focus();
-      return;
-    }
-    $d('[data-ral]').removeAttribute('aria-invalid');
-    const code = fronts[current].dataset.front;
-    const row = { code, desc: shortName(fronts[current]), ral: color, f: finish, h: v.h, q: v.q };
-    if (kind === 'flat') row.w = v.w;
-    else row.name = `${BENT_CODE[kind](v)} ${code.split('-')[1]}`;
-    addToQuote(row, e.currentTarget);
-  });
-  detail.querySelectorAll('[data-shot]').forEach((b) => b.addEventListener('click', () => setShot(fronts[current].dataset.front, b.dataset.shot)));
-  detail.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.step))));
-  detail.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, select, [data-pick]')) return;
-    if (e.key === 'ArrowLeft') show(current - 1);
-    if (e.key === 'ArrowRight') show(current + 1);
-  });
-}
 
 function applyFinish(next) {
   finish = next;
@@ -451,37 +244,88 @@ function applyFinish(next) {
   refreshDetail();
 }
 if (item) {
-  const $i = (s) => item.querySelector(s);
+  const $i = (q) => item.querySelector(q);
   const code = item.dataset.item;
-  let shot = 'detal';
+  const [kind, pattern] = isBent(code) ? code.split('-') : ['', code];
+  const inputs = [...item.querySelectorAll('[data-item-size]')];
+  const ral = $i('[data-item-ral]');
+  const err = $i('[data-item-err]');
+  let shot = $i('[data-item-shot][aria-pressed="true"]').dataset.itemShot;
+  const values = () => Object.fromEntries(inputs.map((el) => [el.dataset.itemSize, el.value]));
   const itemSrc = (s, dir) => (s === 'rysunek' ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/${dir}/${s}_${code}.webp`);
   const setSrc = (img, src) => { if (img.getAttribute('src') !== src) img.src = src; };
+  // Długość L frontu przedłużanego zależy od promienia.
+  const lengthError = (v) => (kind === 'FGP' && (Number(v.l) < Number(v.r) + 50 || Number(v.l) > 700) ? `Długość L: od ${Number(v.r) + 50} do 700 mm.` : '');
+  // Rysunek giętego liczy się z wymiarów w polach. Błędny wymiar ukrywa rysunek, zamiast pokazać stary.
+  const drawBent = async () => {
+    if (!kind) return;
+    $i('[data-item-code]').textContent = BENT_CODE[kind](values());
+    try { drawing ||= await import(`./rysunek.js${VER}`); } catch { return; }
+    const v = values();
+    const wrong = lengthError(v);
+    const src = wrong ? BLANK : drawing.adresSvg(drawing.rysunek(kind, pattern, v, BENT_CODE[kind](v)));
+    $i('[data-item-shot="rysunek"]').firstElementChild.src = src;
+    $i('[data-item-pdf]').disabled = Boolean(wrong);
+    $i('[data-item-noimg]').textContent = shot === 'rysunek' ? wrong : '';
+    if (shot === 'rysunek') $i('[data-item-img]').src = src;
+  };
   const showShot = () => {
-    setSrc($i('[data-item-img]'), itemSrc(shot, 'duze'));
+    const live = kind && shot === 'rysunek';
+    setSrc($i('[data-item-img]'), live ? BLANK : itemSrc(shot, 'duze'));
     $i('.item__big').classList.toggle('is-drawing', shot === 'rysunek');
     item.querySelectorAll('[data-item-shot]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.itemShot === shot));
-      setSrc(b.firstElementChild, itemSrc(b.dataset.itemShot, 'mini'));
+      if (!kind || b.dataset.itemShot !== 'rysunek') setSrc(b.firstElementChild, itemSrc(b.dataset.itemShot, 'mini'));
     });
+    drawBent();
   };
   refreshDetail = () => {
     showShot();
     $i('[data-item-ral-field]').hidden = finish !== 'lakier';
   };
   item.querySelectorAll('[data-item-shot]').forEach((b) => b.addEventListener('click', () => { shot = b.dataset.itemShot; showShot(); }));
-  item.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); $i('[data-item-err]').textContent = ''; });
+  item.addEventListener('input', (e) => {
+    e.target.removeAttribute('aria-invalid');
+    err.textContent = '';
+    if (e.target !== ral) drawBent();
+  });
+  $i('button[data-item-pdf]')?.addEventListener('click', async (e) => {
+    const button = e.currentTarget;
+    if (button.dataset.busy) return;
+    button.dataset.busy = '1';
+    const label = button.textContent;
+    button.textContent = 'Przygotowuję…';
+    try {
+      const v = values();
+      drawing ||= await import(`./rysunek.js${VER}`);
+      const url = URL.createObjectURL(await drawing.pdf(kind, pattern, v, BENT_CODE[kind](v)));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${BENT_CODE[kind](v)}-${pattern}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      button.textContent = label;
+    } catch {
+      button.textContent = 'Nie udało się, spróbuj ponownie';
+      setTimeout(() => { button.textContent = label; }, 3000);
+    }
+    delete button.dataset.busy;
+  });
   $i('[data-item-add]').addEventListener('click', (e) => {
-    const inputs = [...item.querySelectorAll('[data-item-size]')];
-    const ral = $i('[data-item-ral]');
+    const v = values();
     const color = finish === 'lakier' ? ralOf(ral.value) : '';
-    const bad = inputs.filter((el) => !(Number.isInteger(Number(el.value)) && el.value >= 1 && el.value <= (el.dataset.itemSize === 'q' ? 9999 : 3200)));
+    const bad = inputs.filter((el) => el.tagName === 'INPUT' && !(Number.isInteger(Number(el.value)) && el.value >= 1 && el.value <= (el.dataset.itemSize === 'q' ? 9999 : 3200)));
+    const length = bad.length ? '' : lengthError(v);
+    if (length) bad.push($i('[data-item-size="l"]'));
     if (color === null) bad.push(ral);
     [...inputs, ral].forEach((el) => el.removeAttribute('aria-invalid'));
     bad.forEach((el) => el.setAttribute('aria-invalid', 'true'));
-    $i('[data-item-err]').textContent = !bad.length ? '' : bad[0] === ral ? RAL_ERR : bad.some((el) => el.value > 3200) ? 'Wymiary mogą mieć najwyżej 3200 mm.' : 'Wpisz wymiary i liczbę sztuk.';
+    err.textContent = !bad.length ? '' : length || (bad[0] === ral ? RAL_ERR : bad.some((el) => el.value > 3200) ? 'Wymiary mogą mieć najwyżej 3200 mm.' : 'Wpisz wymiary i liczbę sztuk.');
     if (bad.length) { bad[0].focus(); return; }
-    const v = Object.fromEntries(inputs.map((el) => [el.dataset.itemSize, el.value]));
-    addToQuote({ code, desc: item.dataset.opis, ral: color, f: finish, ...v }, e.currentTarget);
+    const row = { code, desc: item.dataset.opis, ral: color, f: finish, h: v.h, q: v.q };
+    if (kind) row.name = `${BENT_CODE[kind](v)} ${pattern}`;
+    else row.w = v.w;
+    addToQuote(row, e.currentTarget);
   });
   const want = location.hash.slice(1);
   if (item.querySelector(`[data-finish="${CSS.escape(want)}"]`)) finish = want;
@@ -518,23 +362,17 @@ document.querySelectorAll('[data-pick]').forEach((p) => {
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !p.contains(e.target)) toggle(false); });
 });
 
-// Link do konkretnego wzoru: gięty otwiera okno, a dawny adres płaskiego (ryflowane.html#fr05-orzech) przenosi na jego stronę.
+// Dawne linki do wzorów na listach (ryflowane.html#fr05-orzech, giete-luk.html#egl_fg) przenoszą na stronę wzoru.
 if (fronts.length) {
   const [id, want] = location.hash.slice(1).split('-');
-  const front = fronts.find((f) => f.id === id);
-  const page = front?.querySelector('a[data-front-open]');
+  const page = fronts.find((f) => f.id === id)?.querySelector('[data-front-open]');
   if (page) location.replace(page.getAttribute('href') + (want ? `#${want}` : ''));
-  else if (front) {
-    if (document.querySelector(`[data-finish="${CSS.escape(want || '')}"]`)) applyFinish(want);
-    front.scrollIntoView({ block: 'center' });
-    front.querySelector('[data-front-open]').click();
-  }
 }
 
-// Zamykanie okien przyciskiem i kliknięciem w tło.
-sheets.forEach((sheet) => sheet.addEventListener('click', (e) => {
-  if (e.target === sheet || e.target.closest('[data-close]')) sheet.close();
-}));
+// Zamykanie koszyka przyciskiem i kliknięciem w tło.
+quote.addEventListener('click', (e) => {
+  if (e.target === quote || e.target.closest('[data-close]')) quote.close();
+});
 
 // ---------- Sztukateria: podgląd układu listew ----------
 const trim = document.querySelector('[data-trim]');
