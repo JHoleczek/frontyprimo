@@ -392,11 +392,11 @@ if (trim) {
     const n = Number(pick.ramy);
     const each = (fh - m * (n + 1)) / n;
     const lines = { A: 2, B: 3, C: 4 }[pick.profil]; // liczba krawędzi listwy na podglądzie
-    let svg = `<rect x="${x}" y="${y}" width="${fw}" height="${fh}" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>`;
+    let svg = `<rect x="${x}" y="${y}" width="${fw}" height="${fh}" style="fill:var(--c-bg);stroke:var(--c-ink)" stroke-width="1.5"/>`;
     for (let i = 0; i < n; i += 1) {
       for (let j = 0; j < lines; j += 1) {
         const d = j * 4;
-        svg += `<rect x="${x + m + d}" y="${y + m + i * (each + m) + d}" width="${Math.max(fw - 2 * (m + d), 1)}" height="${Math.max(each - 2 * d, 1)}" fill="none" stroke="#1a1a1a" stroke-width="1"/>`;
+        svg += `<rect x="${x + m + d}" y="${y + m + i * (each + m) + d}" width="${Math.max(fw - 2 * (m + d), 1)}" height="${Math.max(each - 2 * d, 1)}" fill="none" style="stroke:var(--c-ink)" stroke-width="1"/>`;
       }
     }
     trim.querySelector('[data-trim-svg]').innerHTML = svg;

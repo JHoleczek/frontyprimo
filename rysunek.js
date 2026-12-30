@@ -1,6 +1,6 @@
 // Rysunek techniczny frontu giętego, liczony z wymiarów wybranych w oknie wzoru.
 // Promień po licu zewnętrznym, jak w katalogu. Obszar rysunku to 200 × 200 jednostek.
-import { STYL, KRESKI, WZORY } from './rysunek_dane.js?v=20261230zr';
+import { STYL, KRESKI, WZORY } from './rysunek_dane.js?v=20261230zs';
 
 const T = 18; // grubość płyty
 const KONIEC = 30; // prosty koniec N1/N2 ma 10–50 mm, na rysunku środek zakresu

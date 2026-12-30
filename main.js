@@ -312,3 +312,18 @@ document.querySelectorAll('[data-mail-form]').forEach((form) => {
     window.location.href = `mailto:biuro.primomeble@gmail.com?subject=${encodeURIComponent(form.dataset.mailForm)}&body=${encodeURIComponent(body)}`;
   });
 });
+
+// Tryb jasny / ciemny. Bez wyboru klienta strona idzie za ustawieniem urządzenia; pierwszy odczyt jest w <head>.
+{
+  const root = document.documentElement;
+  const btn = document.querySelector('[data-theme-toggle]');
+  const show = (t) => { root.dataset.theme = t; btn?.setAttribute('aria-pressed', String(t === 'dark')); };
+  const saved = () => { try { return localStorage.getItem('primo-tryb'); } catch { return null; } };
+  show(root.dataset.theme || 'light');
+  btn?.addEventListener('click', () => {
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    show(t);
+    try { localStorage.setItem('primo-tryb', t); } catch { /* zadziała do odświeżenia */ }
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { if (!saved()) show(e.matches ? 'dark' : 'light'); });
+}
