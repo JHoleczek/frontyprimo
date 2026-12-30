@@ -206,7 +206,6 @@ html:not(.js) .nav__theme { display: none; }
 .product__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .product__media { position: relative; display: block; aspect-ratio: 780 / 1046; overflow: hidden; background: #ececec; margin-bottom: 14px; }
 .product__media img { width: 100%; height: 100%; object-fit: cover; }
-.product__row--stack { flex-direction: column; } /* gięte: długi kod, cena zawsze pod nim */
 .product__name { font-weight: 500; }
 .product__price { font-weight: 500; white-space: nowrap; }
 .product__price sup { font-size: .75em; line-height: 0; }
