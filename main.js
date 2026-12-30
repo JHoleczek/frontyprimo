@@ -311,16 +311,3 @@ document.querySelectorAll('[data-mail-form]').forEach((form) => {
     window.location.href = `mailto:biuro.primomeble@gmail.com?subject=${encodeURIComponent(form.dataset.mailForm)}&body=${encodeURIComponent(body)}`;
   });
 });
-
-// Mapa Google na stronie Kontakt: wczytuje się dopiero po kliknięciu, wcześniej nic nie trafia do Google.
-document.querySelector('[data-map-show]')?.addEventListener('click', (e) => {
-  const box = e.currentTarget.closest('[data-map]');
-  const map = document.createElement('iframe');
-  map.src = box.dataset.map;
-  map.title = 'Mapa Google: Primo Meble, Glinki 7, Bytom';
-  map.referrerPolicy = 'no-referrer-when-downgrade';
-  map.allowFullscreen = true;
-  map.tabIndex = 0;
-  box.replaceChildren(map);
-  map.focus();
-});

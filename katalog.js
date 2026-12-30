@@ -63,6 +63,7 @@ quote.innerHTML = `
     <label class="field"><span class="field__label">Uwagi, np. kolor NCS</span><textarea class="field__input" name="uwagi" rows="3" maxlength="3000"></textarea></label>
     <label class="quote__trap" aria-hidden="true">Nie wypełniaj<input name="www" tabindex="-1" autocomplete="off"></label>
     <p class="quote__note">${API ? 'Nic teraz nie płacisz. Zadzwonimy, żeby potwierdzić szczegóły i cenę.' : 'To wersja podglądowa: zamówienie nie zostanie wysłane.'}</p>
+    <p class="quote__note">Co robimy z Twoimi danymi, opisujemy w <a class="link" href="polityka-prywatnosci.html" target="_blank">polityce prywatności</a>.</p>
     <p class="quote__msg" role="alert" data-msg></p>
     <div class="quote__act"><button class="btn-solid" type="submit">ZŁÓŻ ZAMÓWIENIE</button><button class="btn-line" type="button" data-back>Wróć</button></div>
   </form>
