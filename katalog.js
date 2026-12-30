@@ -25,7 +25,7 @@ try {
   const saved = localStorage.getItem(FINISH_KEY);
   if (finishSwitch?.querySelector(`[data-finish="${CSS.escape(saved || '')}"]`)) finish = saved;
 } catch { /* jw. */ }
-const photo = (code, shot, f = finish) => code === 'SZT' ? 'assets/karty/sztukateria.webp' : `assets/katalog/${f}/${shot}_${code}.webp`;
+const photo = (code, shot, f = finish) => code === 'SZT' ? 'assets/typy/sztukateria.webp' : `assets/katalog/${f}/${shot}_${code}.webp`;
 const onlyLacquer = (code) => code === 'SZT' || (/^F[AB]/.test(code) && !/^FA1[56]$/.test(code));
 // Fronty gięte mają w kodzie typ i ryflowanie (FGN-FR05); szerokość wynika z promienia, więc na liście zmienia się tylko wysokość i sztuki.
 const isBent = (code) => code.includes('-');
