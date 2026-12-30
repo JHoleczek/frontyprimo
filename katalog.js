@@ -37,6 +37,16 @@ const isBent = (code) => code.includes('-');
 const nameOf = (r) => escapeHtml(isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code);
 const finishOf = (r) => (Object.hasOwn(FINISHES, r.f) && !onlyLacquer(r.code) ? r.f : 'lakier');
 
+// Numer RAL przy lakierze: Classic (7016), Design (210 70 10) albo Effect (110-1). Puste = kolor do ustalenia, null = błędny zapis.
+const ralOf = (v) => {
+  const t = String(v || '').toUpperCase().replace(/^\s*RAL/, '').trim();
+  if (!t || /^[1-9]\d{3}$/.test(t) || /^\d{3}-[\dM]$/.test(t)) return t;
+  const m = /^(\d{3})[ -]?(\d\d)[ -]?(\d\d)$/.exec(t);
+  return m ? m.slice(1).join(' ') : null;
+};
+const RAL_ERR = 'Wpisz numer RAL, np. 7016, albo zostaw puste.';
+const finishText = (r) => FINISHES[finishOf(r)] + (finishOf(r) === 'lakier' && r.ral ? ` RAL ${ralOf(r.ral) || r.ral}` : '');
+
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- Lista do wyceny ----------
@@ -51,7 +61,7 @@ quote.innerHTML = `
       <p>Podaj dane, a odeślemy wycenę. Nic teraz nie płacisz.</p>
       ${[['firma', 'Firma*', 'text', 'organization', 150], ['osoba', 'Imię i nazwisko*', 'text', 'name', 100], ['telefon', 'Telefon*', 'tel', 'tel', 40], ['mail', 'E-mail*', 'email', 'email', 190]]
         .map(([name, label, type, auto, max]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" name="${name}" type="${type}" autocomplete="${auto}" maxlength="${max}" required></label>`).join('')}
-      <label class="field"><span class="field__label">Uwagi, np. kolor RAL</span><textarea class="field__input" name="uwagi" rows="3" maxlength="3000"></textarea></label>
+      <label class="field"><span class="field__label">Uwagi, np. kolor NCS</span><textarea class="field__input" name="uwagi" rows="3" maxlength="3000"></textarea></label>
       <label class="quote__trap" aria-hidden="true">Nie wypełniaj<input name="www" tabindex="-1" autocomplete="off"></label>
       <button class="btn-solid" type="submit">WYŚLIJ ZAPYTANIE</button>
     </form>` : '<a class="btn-solid" data-mail>WYŚLIJ MAILEM</a>'}
@@ -63,7 +73,7 @@ const $q = (s) => quote.querySelector(s);
 
 const size = (r) => isBent(r.code) ? `wys. ${r.h || '?'} mm` : (r.w || r.h ? `${r.w || '?'} × ${r.h || '?'} mm` : 'wymiar do ustalenia');
 const listText = () => state.list
-  .map((r) => `${isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code} (${r.desc}), ${FINISHES[finishOf(r)]}, ${size(r)}, ${r.q || '?'} szt.`).join('\n');
+  .map((r) => `${isBent(r.code) && r.name ? r.name : r.code === 'SZT' ? 'Sztukateria' : r.code}${r.desc ? ` (${r.desc})` : ''}, ${finishText(r)}, ${size(r)}, ${r.q || '?'} szt.`).join('\n');
 
 function updateLinks() {
   if (!API) $q('[data-mail]').href = `mailto:${MAIL}?subject=${encodeURIComponent('Zapytanie o wycenę frontów')}&body=${
@@ -89,10 +99,11 @@ function renderQuote() {
     ? state.list.map((r, i) => `
       <div class="quote__row">
         <img class="quote__img" src="${photo(r.code, 'przod', finishOf(r))}" alt="">
-        <div class="quote__name"><b>${nameOf(r)}</b><span>${escapeHtml(r.desc)}</span><span>${FINISHES[finishOf(r)]}</span></div>
+        <div class="quote__name"><b>${nameOf(r)}</b>${r.desc ? `<span>${escapeHtml(r.desc)}</span>` : ''}<span>${FINISHES[finishOf(r)]}</span></div>
         <button class="sheet__close" type="button" data-remove="${i}" aria-label="Usuń ${nameOf(r)}">×</button>
-        <div class="quote__fields">${[['w', 'Szer. [mm]'], ['h', 'Wys. [mm]'], ['q', 'Sztuk']].slice(isBent(r.code) ? 1 : 0)
-          .map(([key, label]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-i="${i}" data-key="${key}" value="${Number(r[key]) || ''}"></label>`).join('')}</div>
+        <div class="quote__fields${finishOf(r) === 'lakier' && !isBent(r.code) ? ' quote__fields--4' : ''}">${[['w', 'Szer. [mm]'], ['h', 'Wys. [mm]'], ['q', 'Sztuk']].slice(isBent(r.code) ? 1 : 0)
+          .map(([key, label]) => `<label class="field"><span class="field__label">${label}</span><input class="field__input" type="number" min="1" inputmode="numeric" data-i="${i}" data-key="${key}" value="${Number(r[key]) || ''}"></label>`).join('')}${finishOf(r) === 'lakier'
+          ? `<label class="field"><span class="field__label">RAL</span><input class="field__input" type="text" maxlength="13" placeholder="np. 7016" autocomplete="off" data-i="${i}" data-key="ral" value="${escapeHtml(r.ral || '')}"></label>` : ''}</div>
       </div>`).join('')
     : '<p class="quote__empty">Lista jest pusta. Otwórz wzór i kliknij „Dodaj do wyceny”.</p>';
   updateLinks();
@@ -111,6 +122,7 @@ quote.addEventListener('input', (e) => {
   const { i, key } = e.target.dataset;
   if (!key) return;
   state.list[i][key] = e.target.value;
+  e.target.removeAttribute('aria-invalid');
   save();
   updateLinks();
 });
@@ -144,9 +156,17 @@ $q('[data-send]')?.addEventListener('submit', async (e) => {
   const bad = [...form.elements].filter((el) => el.name && !el.checkValidity()).map((el) => el.name);
   mark(bad);
   if (bad.length) { msg.textContent = 'Uzupełnij zaznaczone pola.'; return; }
+  const badRal = state.list.findIndex((r) => finishOf(r) === 'lakier' && ralOf(r.ral) === null);
+  if (badRal >= 0) {
+    const input = quote.querySelector(`[data-key="ral"][data-i="${badRal}"]`);
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    msg.textContent = RAL_ERR;
+    return;
+  }
   const data = {
     ...Object.fromEntries(new FormData(form)),
-    pozycje: state.list.map((r) => ({ kod: isBent(r.code) && r.name ? r.name : r.code, opis: r.desc, wykonczenie: finishOf(r), szer: r.w, wys: r.h, sztuk: r.q })),
+    pozycje: state.list.map((r) => ({ kod: isBent(r.code) && r.name ? r.name : r.code, opis: r.desc, wykonczenie: finishOf(r), ral: ralOf(r.ral) || '', szer: r.w, wys: r.h, sztuk: r.q })),
   };
   const json = JSON.stringify(data);
   if (json !== sentJson) { sendKey = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); sentJson = json; }
@@ -188,7 +208,6 @@ const firstShot = (code) => (isBent(code) ? 'przod' : 'detal');
 // Okno wzoru: osobne kwadratowe zdjęcia 1600 x 1600.
 const bigPhoto = (code, shot) => shot === 'rysunek' && !isBent(code) ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/duze/${shot}_${code}.webp`;
 const thumb = (code, shot) => shot === 'rysunek' && !isBent(code) ? `assets/rysunki/${code}.svg` : `assets/katalog/${finish}/mini/${shot}_${code}.webp`;
-const SPEC = { 'Grubość płyty': 'Płyta', 'Głębokość frezu': 'frez', 'Szerokość ramy': 'rama', 'Szerokość rantu': 'rant' };
 // Pola w oknie: płaskie mają szerokość i wysokość, gięte parametry łuku z katalogu.
 const range = (a, b, step) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step);
 const mm = (v) => String(v).padStart(3, '0');
@@ -220,7 +239,7 @@ if (fronts.length) {
       <div class="detail__thumbs" role="group" aria-label="Zdjęcia">${SHOTS.map(([shot, label]) => `<button type="button" data-shot="${shot}" aria-label="${label}"><img alt=""></button>`).join('')}</div></div>
     <div class="detail__txt">
       <div class="detail__head"><h2 id="front-title" tabindex="-1" autofocus></h2><p class="product__price" data-price></p></div>
-      <p class="detail__line"><span data-desc></span> · <span class="detail__spec" data-spec></span></p>
+      <p class="detail__line" data-desc></p>
       <p class="detail__err" role="alert" data-err></p>
       ${finishSwitch ? finishSwitch.outerHTML : ''}
       <div class="detail__size" data-sizes></div>
@@ -280,33 +299,43 @@ if (fronts.length) {
   let kind = '';
   const values = () => Object.fromEntries([...detail.querySelectorAll('[data-size]')].map((input) => [input.dataset.size, input.value]));
   const setTitle = () => { $d('#front-title').textContent = kind === 'flat' ? fronts[current].dataset.front : BENT_CODE[kind](values()); };
+  // Pole RAL jest tylko przy lakierze; numer zostaje przy przechodzeniu między wzorami.
+  let ral = '';
+  const setRal = () => {
+    const on = finish === 'lakier';
+    const n = FIELDS[kind].length + (on ? 1 : 0);
+    $d('[data-ral-field]').hidden = !on;
+    $d('[data-sizes]').classList.toggle('detail__size--4', n >= 4);
+    $d('[data-sizes]').classList.toggle('detail__size--5', n === 5);
+  };
   const setKind = (next) => {
     if (next === kind) return;
     kind = next;
-    $d('[data-sizes]').classList.toggle('detail__size--4', FIELDS[kind].length === 4);
-    $d('[data-sizes]').innerHTML = FIELDS[kind].map(fieldHtml).join('');
+    $d('[data-sizes]').innerHTML = FIELDS[kind].map(fieldHtml).join('')
+      + `<label class="field" data-ral-field><span class="field__label">RAL</span><input class="field__input" type="text" maxlength="13" placeholder="np. 7016" autocomplete="off" data-ral value="${escapeHtml(ral)}"></label>`;
+    setRal();
   };
   refreshDetail = () => {
     if (!detail.open) return;
+    setRal();
     const code = fronts[current].dataset.front;
     setThumbs(code);
     setShot(code, currentShot);
   };
 
+  // Tylko krótka nazwa z karty (np. „Wałek 19”); wymiary frezu są na rysunku technicznym.
+  const shortName = (front) => (isBent(front.dataset.front) ? front.dataset.opis : front.querySelector('.front__desc')?.textContent.trim() || '');
   const show = (i) => {
     current = (i + fronts.length) % fronts.length;
     const front = fronts[current];
     const code = front.dataset.front;
-    const data = front.querySelector('.front__data');
     setKind(front.dataset.kind || 'flat');
+    setRal();
     setTitle();
-    $d('[data-desc]').textContent = isBent(code) && !code.endsWith('FG') ? `${code.split('-')[1]} ${front.dataset.opis}` : front.dataset.opis;
+    $d('[data-desc]').textContent = isBent(code) && !code.endsWith('FG') ? `${code.split('-')[1]} ${front.dataset.opis}` : shortName(front);
     $d('[data-price]').innerHTML = front.querySelector('.product__price').innerHTML;
     setThumbs(code);
     setShot(code, detail.open ? currentShot : firstShot(code));
-    // Np. „Płyta 18 mm · frez 5 mm”.
-    $d('[data-spec]').textContent = [...data.querySelectorAll('div')]
-      .map((d) => `${SPEC[d.firstElementChild.textContent] || d.firstElementChild.textContent} ${d.lastElementChild.textContent}`).join(' · ');
     $d('[data-err]').textContent = '';
     $d('[data-add]').textContent = 'Dodaj do wyceny';
     if (!detail.open) detail.showModal();
@@ -319,8 +348,11 @@ if (fronts.length) {
   // Wymiary wpisuje klient; bez szerokości, wysokości i liczby sztuk front nie trafia na listę.
   const wrong = (input) => input.tagName === 'INPUT' && !(Number(input.value) >= 1);
   $d('[data-sizes]').addEventListener('input', (e) => {
-    if (!wrong(e.target)) e.target.removeAttribute('aria-invalid');
+    const isRal = 'ral' in e.target.dataset;
+    if (isRal) ral = e.target.value;
+    if (isRal || !wrong(e.target)) e.target.removeAttribute('aria-invalid');
     if (!detail.querySelector('[aria-invalid]')) $d('[data-err]').textContent = '';
+    if (isRal) return;
     setTitle();
     drawBent();
   });
@@ -361,8 +393,16 @@ if (fronts.length) {
     if (range) bad.push($d(`[data-size="${range[0]}"]`));
     $d('[data-err]').textContent = range ? range[1] : bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
     if (bad.length) { bad[0].setAttribute('aria-invalid', 'true'); bad[0].focus(); return; }
-    const { front: code, opis } = fronts[current].dataset;
-    const row = { code, desc: opis, f: finish, h: v.h, q: v.q };
+    const color = finish === 'lakier' ? ralOf(ral) : '';
+    if (color === null) {
+      $d('[data-ral]').setAttribute('aria-invalid', 'true');
+      $d('[data-err]').textContent = RAL_ERR;
+      $d('[data-ral]').focus();
+      return;
+    }
+    $d('[data-ral]').removeAttribute('aria-invalid');
+    const code = fronts[current].dataset.front;
+    const row = { code, desc: shortName(fronts[current]), ral: color, f: finish, h: v.h, q: v.q };
     if (kind === 'flat') row.w = v.w;
     else row.name = `${BENT_CODE[kind](v)} ${code.split('-')[1]}`;
     addToQuote(row, e.currentTarget);
@@ -446,6 +486,8 @@ if (trim) {
   const pick = { profil: 'A', ramy: '1' };
   const inputs = Object.fromEntries([...trim.querySelectorAll('[data-trim-size]')].map((i) => [i.dataset.trimSize, i]));
   const err = trim.querySelector('[data-trim-err]');
+  const trimRal = trim.querySelector('[data-trim-ral]');
+  trimRal.addEventListener('input', () => { trimRal.removeAttribute('aria-invalid'); err.textContent = ''; });
   const draw = () => {
     const w = Number(inputs.w.value) || 400;
     const h = Number(inputs.h.value) || 720;
@@ -480,7 +522,9 @@ if (trim) {
     bad.forEach((i) => i.setAttribute('aria-invalid', 'true'));
     err.textContent = bad.length ? 'Wpisz wymiary i liczbę sztuk.' : '';
     if (bad.length) { bad[0].focus(); return; }
-    addToQuote({ code: 'SZT', desc: `profil ${pick.profil}, ${pick.ramy === '1' ? '1 rama' : '2 ramy'}`, f: 'lakier', w: inputs.w.value, h: inputs.h.value, q: inputs.q.value }, e.currentTarget);
+    const color = ralOf(trimRal.value);
+    if (color === null) { trimRal.setAttribute('aria-invalid', 'true'); err.textContent = RAL_ERR; trimRal.focus(); return; }
+    addToQuote({ code: 'SZT', ral: color, desc: `profil ${pick.profil}, ${pick.ramy === '1' ? '1 rama' : '2 ramy'}`, f: 'lakier', w: inputs.w.value, h: inputs.h.value, q: inputs.q.value }, e.currentTarget);
   });
   draw();
 }

@@ -148,11 +148,11 @@ html:not(.js) .finish { display: none; }
 .detail__txt { display: flex; flex-direction: column; padding: 56px 32px 32px; font-size: 16px; font-weight: 400; line-height: 1.5; }
 .detail__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
 .detail__head h2 { outline: none; }
-.detail__spec { color: var(--c-muted); }
 .detail__size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 24px; }
 .detail__size .field__input { padding: 10px 12px; font-size: 16px; }
 .detail__size--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
 .detail__size [aria-invalid] { outline: 2px solid #b3261e; outline-offset: -2px; }
+.detail__size [hidden], .detail__line:empty { display: none; }
 /* Komunikat zastępuje linię z opisem, więc okno się nie wydłuża. */
 .detail__err { color: #b3261e; }
 .detail__err:empty, .detail__line:has(+ .detail__err:not(:empty)) { display: none; }
@@ -165,7 +165,10 @@ html:not(.js) .finish { display: none; }
 .quote__name { display: flex; flex-direction: column; font-size: 16px; font-weight: 400; color: var(--c-muted); }
 .quote__name b { font-weight: 500; color: var(--c-ink); }
 .quote__fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quote__fields--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .quote__fields .field__input { padding: 10px 12px; }
+.quote__fields--4 .field__input { padding-inline: 8px; }
+.quote__fields [aria-invalid] { outline: 2px solid #b3261e; outline-offset: -2px; }
 .quote__empty { margin-top: 24px; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--c-muted); }
 .quote__end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .quote__end .btn-solid { padding-inline: 28px; }
@@ -199,6 +202,7 @@ html:not(.js) .finish { display: none; }
   .detail__txt .pick { margin-top: 2px; }
   .detail__size { margin-top: 12px; }
   .detail__size--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .detail__size--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .detail__size--4 .field__input { padding-inline: 8px; }
   .detail__act { margin-top: auto; padding-top: 14px; }
   .sheet--front > .sheet__close { width: 48px; height: 48px; background: var(--c-white); }
