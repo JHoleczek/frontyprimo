@@ -4,9 +4,13 @@
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { FRONT_TYPES } from './fronts.js?v=20261230zs';
+import { FRONT_TYPES } from './fronts.js?v=20261230zt';
 
 const layer = document.querySelector('[data-hero-3d]');
+const MOOD = {
+  light: { floor: 0.07, base: 0.05, spot: 640, area: 9, point: 6, fill: 0.6 },
+  dark: { floor: 0.025, base: 0.012, spot: 600, area: 8, point: 5, fill: 0.4 },
+};
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Dane wyeksportowane z Blendera (układ Z-up, macierze wierszami).
@@ -146,7 +150,21 @@ async function init() {
   point.position.set(-1.744, 3.772, 1.324);
   blender.add(point);
 
-  blender.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1.6));
+  const fill = new THREE.HemisphereLight(0xffffff, 0x555555, 1);
+  blender.add(fill);
+
+  // Kontrast: ciemne tło i mało światła rozproszonego, żeby frezy miały wyraźne cienie. Tryb ciemny ma tło bliskie tłu strony.
+  function applyTheme() {
+    const m = MOOD[document.documentElement.dataset.theme] || MOOD.light;
+    plane.material.color.setScalar(m.floor); // mało odbija, więc plama reflektora jest ledwo widoczna
+    plane.material.emissive.setScalar(m.base); // równa szarość tła
+    scene.background.setScalar(m.base);
+    spot.intensity = m.spot;
+    area.intensity = m.area;
+    point.intensity = m.point;
+    fill.intensity = m.fill;
+  }
+  applyTheme();
 
   const lacquer = new THREE.MeshStandardMaterial({ color: 0xe9e6e0, roughness: 0.45 });
   const frontFrame = frontFrameMatrix();
@@ -215,6 +233,8 @@ async function init() {
       posY = (heroH * 0.36 - layer.offsetTop) / h;
     }
     camera.updateProjectionMatrix();
+    // Mniejszy komputer: wiatrak trochę w prawo, żeby nie wchodził na tytuł.
+    if (!narrow && aspect >= 1.2 && w < 1500) camera.setViewOffset(w, h, -Math.min(80, (1500 - w) * 0.35), 0, w, h);
     // Na wąskich ekranach przesuwamy kadr tak, żeby wiatrak stał na środku, nad tekstem.
     if (narrow || aspect < 1.2) {
       scene.updateMatrixWorld(true);
@@ -272,6 +292,7 @@ async function init() {
   frame(performance.now());
   layer.classList.add('is-3d-ready');
 
+  new MutationObserver(() => { applyTheme(); if (!running) frame(performance.now()); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   window.addEventListener('resize', () => { layout(); if (!running) frame(performance.now()); });
 
   if (!reduceMotion) {
