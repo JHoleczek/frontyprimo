@@ -49,28 +49,64 @@ function onScroll() {
 window.addEventListener('scroll', onScroll, { passive: true });
 updateNav();
 
-// Nasze realizacje: strzałki przewijają pas o tyle zdjęć, ile widać w całości.
+// Nasze realizacje: pas zapętlony. Przed i za zdjęciami stoją ich kopie, a gdy przewijanie się zatrzyma
+// na kopii, pas przeskakuje niezauważalnie o cały komplet, do tego samego oryginału.
 const works = document.querySelector('[data-works]');
 if (works) {
-  const steps = document.querySelectorAll('[data-works-step]');
-  const update = () => {
-    const max = works.scrollWidth - works.clientWidth;
-    steps.forEach((b) => { b.disabled = Number(b.dataset.worksStep) < 0 ? works.scrollLeft < 2 : works.scrollLeft > max - 2; });
+  const list = works.querySelector('.works');
+  const originals = [...list.children];
+  const copy = () => originals.map((li) => {
+    const c = li.cloneNode(true);
+    c.setAttribute('aria-hidden', 'true');
+    c.querySelector('button').tabIndex = -1;
+    return c;
+  });
+  const after = copy();
+  list.prepend(...copy());
+  list.append(...after);
+
+  const left = (el) => el.getBoundingClientRect().left;
+  const setWidth = () => left(after[0]) - left(originals[0]);
+  const step = () => setWidth() / originals.length;
+  const start = () => left(originals[0]) - left(list) - parseFloat(getComputedStyle(list).paddingLeft);
+  let index = 0; // które zdjęcie stoi przy lewym marginesie
+  const place = () => { works.scrollLeft = start() + index * step(); };
+  const normalize = () => {
+    const w = setWidth();
+    const from = start();
+    const x = works.scrollLeft;
+    if (x < from - 1) works.scrollLeft = x + w;
+    else if (x >= from + w - 1) works.scrollLeft = x - w;
+    index = (works.scrollLeft - from) / step();
   };
-  steps.forEach((b) => b.addEventListener('click', () => {
-    const card = works.querySelector('.work').offsetWidth + parseFloat(getComputedStyle(works.querySelector('.works')).columnGap);
-    const count = Math.max(1, Math.floor(works.clientWidth / card) - 1);
-    works.scrollBy({ left: Number(b.dataset.worksStep) * card * count, behavior: reduceMotion ? 'auto' : 'smooth' });
+  let idle = 0;
+  let touching = false;
+  const settle = () => { clearTimeout(idle); idle = setTimeout(() => { if (!touching) normalize(); }, 140); };
+  works.addEventListener('scroll', settle, { passive: true });
+  works.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach((t) => works.addEventListener(t, () => { touching = false; settle(); }, { passive: true }));
+  document.querySelectorAll('[data-works-step]').forEach((b) => b.addEventListener('click', () => {
+    const count = Math.max(1, Math.floor(works.clientWidth / step()) - 1);
+    const by = Number(b.dataset.worksStep) * step() * count;
+    const to = works.scrollLeft + by;
+    if (to < 0 || to > works.scrollWidth - works.clientWidth) normalize();
+    works.scrollBy({ left: by, behavior: reduceMotion ? 'auto' : 'smooth' });
   }));
-  works.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-  update();
+  new ResizeObserver(place).observe(works);
+  place();
+
+  // Komplet zdjęć wczytuje się, gdy sekcja jest blisko, żeby przeskok nie pokazał pustego pola.
+  new IntersectionObserver((entries, io) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    list.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
+    io.disconnect();
+  }, { rootMargin: '600px 0px' }).observe(works);
 }
 
 // Powiększanie realizacji: klik otwiera całe zdjęcie, dalej strzałki, klawisze albo przesunięcie palcem.
 const zoom = document.querySelector('[data-zoom]');
 if (zoom) {
-  const openers = [...document.querySelectorAll('.work__open')];
+  const openers = [...document.querySelectorAll('.work:not([aria-hidden]) .work__open')];
   const big = zoom.querySelector('[data-zoom-img]');
   let at = 0;
   const show = (i) => {
@@ -81,7 +117,7 @@ if (zoom) {
     new Image().src = openers[(at + 1) % openers.length].dataset.full;
     if (!zoom.open) zoom.showModal();
   };
-  openers.forEach((b, i) => b.addEventListener('click', () => show(i)));
+  document.querySelectorAll('.work__open').forEach((b, i) => b.addEventListener('click', () => show(i))); // kopie w pasie mają tę samą kolejność
   zoom.querySelectorAll('[data-zoom-step]').forEach((b) => b.addEventListener('click', () => show(at + Number(b.dataset.zoomStep))));
   zoom.querySelector('[data-zoom-close]').addEventListener('click', () => zoom.close());
   zoom.addEventListener('click', (e) => { if (e.target === zoom) zoom.close(); });

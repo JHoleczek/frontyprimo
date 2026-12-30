@@ -227,7 +227,7 @@ address { font-style: normal; }
 /* Nasze realizacje */
 .works-wrap { position: relative; container-type: inline-size; }
 .works-wrap > * { --works-edge: max(var(--gutter), (100cqw - var(--content)) / 2); }
-/* Strzałki na środku wysokości zdjęć; na końcu pasa niepotrzebna strzałka znika. */
+/* Strzałki na środku wysokości zdjęć. */
 .works-btn {
   position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; margin-top: -28px; padding: 0;
   border: 0; background: none; color: var(--c-white); cursor: pointer;
@@ -239,11 +239,12 @@ address { font-style: normal; }
 .works-btn--prev:hover { transform: translateX(-4px); }
 .works-btn--next:hover { transform: translateX(4px); }
 .works-btn:focus-visible { outline: 2px solid var(--c-white); outline-offset: -6px; }
-.works-btn:disabled { opacity: 0; visibility: hidden; }
-/* Pas zaczyna się równo z resztą strony i wychodzi do prawej krawędzi okna. */
+/* Pas jest zapętlony (main.js). Zdjęcia stoją równo z resztą strony, a na marginesach przechodzą w biel. */
 .works-scroll {
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--works-edge);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--works-edge), #000 calc(100% - var(--works-edge)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--works-edge), #000 calc(100% - var(--works-edge)), transparent);
 }
 .works-scroll::-webkit-scrollbar { display: none; }
 .works-scroll:focus-visible { outline: 2px solid var(--c-black); outline-offset: 4px; }
