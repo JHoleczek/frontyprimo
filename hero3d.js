@@ -3,13 +3,13 @@
 // animacje: rozkładanie przy starcie, obrót przy scrollu, lekkie pochylenie za kursorem.
 // Do czasu pierwszej klatki widać hero.jpg.
 import * as THREE from 'three';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { FRONT_TYPES } from './fronts.js?v=20261230zt';
+import { FRONT_TYPES } from './fronts.js?v=20261230zu';
 
 const layer = document.querySelector('[data-hero-3d]');
+// Kolory tła (sRGB): brzeg kadru, poświata za wiatrakiem, chłodniejsze światło z góry po lewej.
 const MOOD = {
-  light: { floor: 0.07, base: 0.05, spot: 640, area: 9, point: 6, fill: 0.6 },
-  dark: { floor: 0.025, base: 0.012, spot: 600, area: 8, point: 5, fill: 0.4 },
+  light: { edge: 0x1a1a1b, glow: 0x857769, cool: 0x34373b, env: 0.6, key: 250, front: 42, rim: 45, exposure: 1.32 },
+  dark: { edge: 0x080808, glow: 0x4c4239, cool: 0x17191b, env: 0.48, key: 235, front: 34, rim: 45, exposure: 1.25 },
 };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -24,9 +24,6 @@ const ARRAY_OFFSET = [
 const CAMERA_WORLD = [
   [-0.37705, 0.39288, -0.83874, -6.14006], [-0.92619, -0.15996, 0.34144, 3.72877], [-0.00002, 0.90557, 0.42419, 3.52747], [0, 0, 0, 1],
 ];
-const AREA_WORLD = [
-  [-0.06417, -4.40659, 1.95758, 3.7827], [0.71869, 1.92715, 4.36164, 9.70901], [4.76798, -0.34979, -0.6311, -1.40111], [0, 0, 0, 1],
-];
 // Front z Blendera (osie główne siatki, układ Y-up glTF): środek, osie i rozpiętości.
 // Lico frontu leży po stronie +grubości.
 const FRONT_CENTER = [-0.07179, 0.90882, 0.29687];
@@ -36,7 +33,6 @@ const FRONT_AXIS_T = [-0.55272, 0.54974, -0.62633];
 const FRONT_BACK = -0.04849; // tył frontu wzdłuż osi grubości, względem środka
 const FRONT_DIMS = { W: 0.65904, H: 0.95155, T: 0.06501 };
 const CAMERA_FOV_X = 39.598; // stopnie, obiektyw 50 mm, sensor 36 mm
-const PLANE_Z = -2.41869;
 const WHEEL_SIZE = 0.456; // średnica wiatraka jako część wysokości kadru przy zoomie 1
 
 const UNFOLD_MS = 1800;
@@ -86,6 +82,90 @@ const screw = (() => {
 
 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
 
+// Kierunki względem kamery (układ Blendera): światła ustawia się „z lewej, z góry, od widza”.
+const CAM = { right: new THREE.Vector3(-0.377, -0.926, 0), up: new THREE.Vector3(0.393, -0.16, 0.906), view: new THREE.Vector3(-0.839, 0.341, 0.424) };
+const fromCamera = (x, y, z) => new THREE.Vector3().addScaledVector(CAM.right, x).addScaledVector(CAM.up, y).addScaledVector(CAM.view, z);
+
+// Studio fotograficzne do odbić: ciemne pomieszczenie z trzema softboxami.
+function studioEnvironment(renderer) {
+  const room = new THREE.Scene();
+  const group = new THREE.Group();
+  group.rotation.x = -Math.PI / 2;
+  room.add(group);
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ color: 0x2b2c2e, side: THREE.BackSide })));
+  const softbox = (pos, w, h, power, tint) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.copy(pos);
+    m.up.set(0, 0, 1);
+    group.add(m);
+    room.updateMatrixWorld(true);
+    m.lookAt(0, 0, 0);
+  };
+  softbox(fromCamera(-9, 7, 5), 7, 9, 9, 0xfff1e2);
+  softbox(fromCamera(10, 3, 2), 3, 12, 6, 0xeef3fa);
+  softbox(fromCamera(1, 12, -2), 14, 4, 5, 0xffffff);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const map = pmrem.fromScene(room, 0.02).texture;
+  pmrem.dispose();
+  return map;
+}
+
+// Drobna nierówność lakieru („skórka”), żeby odbicia nie były idealnie gładkie.
+function lacquerGrain() {
+  const n = 256;
+  const data = new Uint8Array(n * n * 4);
+  const rnd = new Float32Array(n * n).map(() => Math.random());
+  const at = (x, y) => rnd[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let v = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) v += at(x + a, y + b);
+    const k = (y * n + x) * 4;
+    data[k] = data[k + 1] = data[k + 2] = (v / 9) * 255;
+    data[k + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 3);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+// Tło: poświata za wiatrakiem, chłodne światło z rogu i ziarno, które usuwa schodki w gradiencie.
+function backdrop() {
+  const material = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: { edge: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, cool: { value: new THREE.Color() }, center: { value: new THREE.Vector2(0.7, 0.5) }, aspect: { value: 1.6 }, time: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform vec3 edge, glow, cool;
+      uniform vec2 center;
+      uniform float aspect, time;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        vec2 q = vec2(aspect, 1.0);
+        vec2 p = (vUv - center) * q;
+        p += 0.03 * vec2(sin(time * 0.21), cos(time * 0.17));
+        float halo = exp(-dot(p, p) * 3.2);
+        float sweep = exp(-pow((vUv.y - 0.12 - 0.10 * vUv.x) * 3.4, 2.0)) * smoothstep(0.1, 0.95, vUv.x);
+        vec2 l = (vUv - vec2(0.05, 1.0)) * q;
+        float corner = exp(-dot(l, l) * 1.5);
+        vec3 c = edge + (glow - edge) * (0.85 * halo + 0.25 * sweep) + cool * corner * 0.55;
+        c += (hash(gl_FragCoord.xy) - 0.5) / 90.0;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
 async function init() {
   const canvas = document.createElement('canvas');
   canvas.className = 'hero__canvas';
@@ -100,13 +180,13 @@ async function init() {
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap;
-  RectAreaLightUniformsLib.init();
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x3a3a3a); // widoczne tylko za krawędzią podłogi
+  scene.environment = studioEnvironment(renderer);
+  const back = backdrop();
+  scene.add(back);
 
   // Wszystko poniżej jest w układzie Blendera (Z w górę).
   const blender = new THREE.Group();
@@ -118,55 +198,44 @@ async function init() {
   camera.matrix.copy(toMatrix(CAMERA_WORLD));
   blender.add(camera);
 
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(42, 42),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(0.8, 0.8, 0.8), roughness: 0.9 }),
-  );
-  plane.position.z = PLANE_Z;
-  plane.receiveShadow = true;
-  blender.add(plane);
+  // Główne światło z boku i z góry: ślizga się po licu, więc frezy i ryfle rzucają cień.
+  const key = new THREE.SpotLight(0xfff0e0, 1, 0, 0.3, 0.6, 2);
+  key.position.copy(fromCamera(-5, 4.4, 3.4));
+  key.castShadow = true;
+  const mapSize = window.matchMedia('(max-width: 860px)').matches ? 1024 : 2048;
+  key.shadow.mapSize.set(mapSize, mapSize);
+  key.shadow.camera.near = 3;
+  key.shadow.camera.far = 14;
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0002;
+  key.shadow.normalBias = 0.004;
+  // Chłodne światło z tyłu po prawej: jasna krawędź oddziela fronty od tła.
+  const rim = new THREE.SpotLight(0xe6edf7, 1, 0, 0.5, 1, 2);
+  rim.position.copy(fromCamera(4.5, 1.5, -2.5));
+  // Szerokie światło od przodu z prawej: rozjaśnia łopatki odwrócone od głównego światła.
+  const front = new THREE.SpotLight(0xfff8f0, 1, 0, 0.5, 1, 2);
+  front.position.copy(fromCamera(5, 0.5, 5));
+  blender.add(key, key.target, rim, rim.target, front, front.target);
 
-  // Natężenia dobrane na oko do renderu Eevee (jednostki Blendera i three.js się nie pokrywają).
-  const spot = new THREE.SpotLight(0xffffff, 700, 0, 0.5, 1, 2);
-  spot.position.set(-3.042, -4.288, 4.256);
-  spot.target.position.set(-3.042 + 0.399 * 5, -4.288 + 0.707 * 5, 4.256 - 0.584 * 5);
-  spot.castShadow = true;
-  spot.shadow.mapSize.set(1024, 1024);
-  spot.shadow.radius = 30;
-  spot.shadow.blurSamples = 16;
-  spot.shadow.bias = -0.0004;
-  blender.add(spot, spot.target);
+  // Lakier satynowy: matowa baza i cienka, gładsza warstwa na wierzchu.
+  const grain = lacquerGrain();
+  const lacquer = new THREE.MeshPhysicalMaterial({
+    color: 0xe4e0d9, roughness: 0.52, clearcoat: 0.9, clearcoatRoughness: 0.16,
+    bumpMap: grain, bumpScale: 0.12, clearcoatNormalScale: new THREE.Vector2(0.2, 0.2),
+  });
 
-  // Światło powierzchniowe świeci wzdłuż swojej osi -Z, tak samo jak w Blenderze;
-  // skala z macierzy przechodzi w rozmiar prostokąta.
-  const areaScale = new THREE.Vector3();
-  const area = new THREE.RectAreaLight(0xffffff, 14, 1, 1);
-  toMatrix(AREA_WORLD).decompose(area.position, area.quaternion, areaScale);
-  area.width = areaScale.x;
-  area.height = areaScale.y;
-  blender.add(area);
-
-  const point = new THREE.PointLight(0xffffff, 10, 0, 2);
-  point.position.set(-1.744, 3.772, 1.324);
-  blender.add(point);
-
-  const fill = new THREE.HemisphereLight(0xffffff, 0x555555, 1);
-  blender.add(fill);
-
-  // Kontrast: ciemne tło i mało światła rozproszonego, żeby frezy miały wyraźne cienie. Tryb ciemny ma tło bliskie tłu strony.
   function applyTheme() {
     const m = MOOD[document.documentElement.dataset.theme] || MOOD.light;
-    plane.material.color.setScalar(m.floor); // mało odbija, więc plama reflektora jest ledwo widoczna
-    plane.material.emissive.setScalar(m.base); // równa szarość tła
-    scene.background.setScalar(m.base);
-    spot.intensity = m.spot;
-    area.intensity = m.area;
-    point.intensity = m.point;
-    fill.intensity = m.fill;
+    // Tło pisze kolory sRGB wprost na ekran, bez zarządzania kolorem.
+    for (const k of ['edge', 'glow', 'cool']) back.material.uniforms[k].value.setHex(m[k], THREE.LinearSRGBColorSpace);
+    scene.environmentIntensity = m.env;
+    key.intensity = m.key;
+    rim.intensity = m.rim;
+    front.intensity = m.front;
+    renderer.toneMappingExposure = m.exposure;
   }
   applyTheme();
 
-  const lacquer = new THREE.MeshStandardMaterial({ color: 0xe9e6e0, roughness: 0.45 });
   const frontFrame = frontFrameMatrix();
 
   const cubeWorld = toMatrix(CUBE_WORLD);
@@ -185,6 +254,7 @@ async function init() {
     const mesh = new THREE.Mesh(type.build(FRONT_DIMS), lacquer);
     mesh.name = type.name;
     mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(frontFrame);
     // Pozycja frontu była liczona w układzie Y-up (glTF); w układzie Blendera wraca do Z-up.
@@ -234,16 +304,22 @@ async function init() {
     }
     camera.updateProjectionMatrix();
     // Mniejszy komputer: wiatrak trochę w prawo, żeby nie wchodził na tytuł.
-    if (!narrow && aspect >= 1.2 && w < 1500) camera.setViewOffset(w, h, -Math.min(80, (1500 - w) * 0.35), 0, w, h);
+    if (!narrow && aspect >= 1.2 && w < 1500) camera.setViewOffset(w, h, -Math.min(66, (1500 - w) * 0.3), 0, w, h);
+    scene.updateMatrixWorld(true);
+    const center = s.pivot.clone().applyMatrix4(cubeWorld).applyMatrix4(blender.matrixWorld);
+    key.target.position.copy(s.pivot).applyMatrix4(cubeWorld);
+    rim.target.position.copy(key.target.position);
+    front.target.position.copy(key.target.position);
     // Na wąskich ekranach przesuwamy kadr tak, żeby wiatrak stał na środku, nad tekstem.
     if (narrow || aspect < 1.2) {
-      scene.updateMatrixWorld(true);
-      const center = s.pivot.clone().applyMatrix4(cubeWorld).applyMatrix4(blender.matrixWorld);
-      center.project(camera);
-      const px = (center.x + 1) / 2 * w;
-      const py = (1 - center.y) / 2 * h;
+      const c = center.clone().project(camera);
+      const px = (c.x + 1) / 2 * w;
+      const py = (1 - c.y) / 2 * h;
       camera.setViewOffset(w, h, px - w * posX, py - h * posY, w, h);
     }
+    center.project(camera);
+    back.material.uniforms.center.value.set((center.x + 1) / 2, (center.y + 1) / 2);
+    back.material.uniforms.aspect.value = aspect;
   }
 
   function frame(now) {
@@ -253,6 +329,7 @@ async function init() {
     if (!reduceMotion) {
       unfold = easeOutCubic(Math.min(1, (now - start) / UNFOLD_MS));
       idle += IDLE_SPIN * dt;
+      back.material.uniforms.time.value += dt;
       spin = window.scrollY * SCROLL_SPIN + idle;
       tiltX += (tiltTargetX - tiltX) * 0.06;
       tiltY += (tiltTargetY - tiltY) * 0.06;
